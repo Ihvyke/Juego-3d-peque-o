@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Campo Abierto 3D - Rojo y Morado</title>
+  <title>Campo Abierto 3D - Hacha Rojo y Morado</title>
   <style>
     * {
       box-sizing: border-box;
@@ -37,7 +37,7 @@
     }
     .panel {
       background: rgba(12, 14, 22, 0.86);
-      color: #f43f5e;
+      color: #e879f9;
       padding: 7px 11px;
       border-radius: 6px;
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -99,7 +99,7 @@
         statusEl.innerText = 'Error cargando 3D';
         return;
       }
-      statusEl.innerText = 'Campo Abierto - Rojo y Morado';
+      statusEl.innerText = 'Campo Abierto - Monstruo Hacha (Rojo y Morado)';
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x1b2422);
@@ -124,7 +124,7 @@
       let activeCam = perspCam;
 
       scene.add(new THREE.HemisphereLight(0xdbeafe, 0x293226, 0.72));
-      const dirLight = new THREE.DirectionalLight(0xfff4dc, 1.0);
+      const dirLight = new THREE.DirectionalLight(0xfff4dc, 1.05);
       dirLight.position.set(20, 32, 18);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 1024;
@@ -150,7 +150,6 @@
           ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
         }
 
-        // Sendero de tierra suave
         ctx.fillStyle = 'rgba(138, 113, 78, 0.35)';
         ctx.fillRect(96, 0, 64, 256);
         ctx.fillRect(0, 96, 256, 64);
@@ -162,7 +161,6 @@
         return tex;
       }
 
-      // Campo abierto tipo aventura / MMORPG
       const mapSize = 220;
       const ground = new THREE.Mesh(
         new THREE.BoxGeometry(mapSize, 0.8, mapSize),
@@ -172,7 +170,6 @@
       ground.receiveShadow = true;
       scene.add(ground);
 
-      // Obstáculos ambientales (rocas y carretas de campo) con colisión
       const colliders = [];
       const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 });
       const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
@@ -210,101 +207,142 @@
         }
       });
 
-      // Personaje principal (solo rojo y morado, estilo perro corredor con múltiples espaldas/capas)
-      function createRedPurpleRunner(primaryHex, secondaryHex, scale = 1.0, opacity = 1.0) {
+      // Personaje estilo monstruo/jefe con hacha en rojo y morado, con varias espaldas pegadas al lomo
+      function createAxeMonsterRunner() {
         const g = new THREE.Group();
-        const isGhost = opacity < 1.0;
-        const mainMat = new THREE.MeshStandardMaterial({
-          color: primaryHex,
-          roughness: 0.65,
-          metalness: 0.1,
-          transparent: isGhost,
-          opacity
+
+        const crimsonArmorMat = new THREE.MeshStandardMaterial({
+          color: 0xb91c1c,
+          roughness: 0.45,
+          metalness: 0.45
         });
-        const accentMat = new THREE.MeshStandardMaterial({
-          color: secondaryHex,
-          roughness: 0.65,
-          metalness: 0.1,
-          transparent: isGhost,
-          opacity
+        const deepPurpleMat = new THREE.MeshStandardMaterial({
+          color: 0x6b21a8,
+          roughness: 0.48,
+          metalness: 0.42
+        });
+        const brightPurpleMat = new THREE.MeshStandardMaterial({
+          color: 0x9333ea,
+          roughness: 0.42,
+          metalness: 0.5
+        });
+        const scarletBladeMat = new THREE.MeshStandardMaterial({
+          color: 0xe11d48,
+          roughness: 0.3,
+          metalness: 0.65
         });
 
-        // Cuerpo principal + "varias espaldas" / lomos superpuestos en rojo y morado
-        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), mainMat);
-        torso.scale.set(0.92, 0.86, 1.48);
-        torso.position.set(0, 0.48, 0);
-        torso.castShadow = !isGhost;
+        // Torso pesado de monstruo
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.54, 1.05), crimsonArmorMat);
+        torso.position.set(0, 0.54, 0);
+        torso.castShadow = true;
         g.add(torso);
 
-        const backLayer1 = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), accentMat);
-        backLayer1.scale.set(0.98, 0.55, 1.25);
-        backLayer1.position.set(0, 0.66, -0.05);
-        backLayer1.castShadow = !isGhost;
-        g.add(backLayer1);
+        // Varias espaldas / placas dorsales pegadas directamente al lomo
+        const backPlate1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.22, 0.85), deepPurpleMat);
+        backPlate1.position.set(0, 0.84, 0.02);
+        backPlate1.castShadow = true;
+        g.add(backPlate1);
 
-        const backLayer2 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 14), mainMat);
-        backLayer2.scale.set(0.9, 0.5, 1.15);
-        backLayer2.position.set(0, 0.78, -0.16);
-        backLayer2.castShadow = !isGhost;
-        g.add(backLayer2);
+        const backPlate2 = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.2, 0.72), brightPurpleMat);
+        backPlate2.position.set(0, 0.99, -0.05);
+        backPlate2.castShadow = true;
+        g.add(backPlate2);
 
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), mainMat);
-        head.position.set(0, 0.74, 0.46);
-        head.castShadow = !isGhost;
+        const backPlate3 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.18, 0.56), crimsonArmorMat);
+        backPlate3.position.set(0, 1.12, -0.1);
+        backPlate3.castShadow = true;
+        g.add(backPlate3);
+
+        // Hombreras / placas laterales de jefe
+        const pauldronL = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.45, 5), brightPurpleMat);
+        pauldronL.position.set(-0.44, 0.72, 0.18);
+        pauldronL.rotation.z = 0.55;
+        pauldronL.castShadow = true;
+
+        const pauldronR = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.45, 5), brightPurpleMat);
+        pauldronR.position.set(0.44, 0.72, 0.18);
+        pauldronR.rotation.z = -0.55;
+        pauldronR.castShadow = true;
+        g.add(pauldronL, pauldronR);
+
+        // Cabeza de monstruo con cuernos en rojo y morado
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.4, 0.52), deepPurpleMat);
+        head.position.set(0, 0.82, 0.56);
+        head.castShadow = true;
         g.add(head);
 
-        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), accentMat);
-        snout.scale.set(1.0, 0.8, 1.2);
-        snout.position.set(0, 0.69, 0.68);
-        g.add(snout);
+        const hornL = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.42, 6), scarletBladeMat);
+        hornL.position.set(-0.26, 1.06, 0.48);
+        hornL.rotation.z = 0.65;
+        hornL.castShadow = true;
 
-        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 10), accentMat);
-        earL.position.set(-0.16, 0.96, 0.44);
-        earL.rotation.z = 0.2;
-        const earR = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 10), accentMat);
-        earR.position.set(0.16, 0.96, 0.44);
-        earR.rotation.z = -0.2;
-        g.add(earL, earR);
+        const hornR = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.42, 6), scarletBladeMat);
+        hornR.position.set(0.26, 1.06, 0.48);
+        hornR.rotation.z = -0.65;
+        hornR.castShadow = true;
+        g.add(hornL, hornR);
 
-        function makeLeg(lx, lz) {
+        // Gran hacha acoplada en la espalda/lomo
+        const axePivot = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.25, 8), deepPurpleMat);
+        shaft.position.set(0, 0.35, 0);
+        shaft.rotation.z = 0.45;
+        shaft.castShadow = true;
+
+        const bladeMain = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.42, 0.08), scarletBladeMat);
+        bladeMain.position.set(-0.22, 0.78, 0);
+        bladeMain.rotation.z = 0.35;
+        bladeMain.castShadow = true;
+
+        const bladeSpike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 5), brightPurpleMat);
+        bladeSpike.position.set(-0.02, 0.96, 0);
+        bladeSpike.rotation.z = 0.25;
+        bladeSpike.castShadow = true;
+
+        axePivot.add(shaft, bladeMain, bladeSpike);
+        axePivot.position.set(0.18, 0.86, -0.24);
+        g.add(axePivot);
+
+        // 4 patas pesadas de carrera
+        function makeHeavyLeg(lx, lz) {
           const pivot = new THREE.Group();
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.36, 10), accentMat);
-          leg.position.set(0, -0.18, 0);
-          leg.castShadow = !isGhost;
-          pivot.add(leg);
-          pivot.position.set(lx, 0.36, lz);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.18), deepPurpleMat);
+          leg.position.set(0, -0.21, 0);
+          leg.castShadow = true;
+
+          const clawFoot = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.26), crimsonArmorMat);
+          clawFoot.position.set(0, -0.39, 0.04);
+          clawFoot.castShadow = true;
+
+          pivot.add(leg, clawFoot);
+          pivot.position.set(lx, 0.42, lz);
           return pivot;
         }
 
-        const frontL = makeLeg(-0.17, 0.28);
-        const frontR = makeLeg(0.17, 0.28);
-        const backL = makeLeg(-0.17, -0.28);
-        const backR = makeLeg(0.17, -0.28);
+        const frontL = makeHeavyLeg(-0.24, 0.34);
+        const frontR = makeHeavyLeg(0.24, 0.34);
+        const backL = makeHeavyLeg(-0.24, -0.34);
+        const backR = makeHeavyLeg(0.24, -0.34);
         g.add(frontL, frontR, backL, backR);
 
-        g.userData = { frontL, frontR, backL, backR };
-        g.scale.setScalar(scale);
+        g.userData = {
+          frontL,
+          frontR,
+          backL,
+          backR,
+          backPlate1,
+          backPlate2,
+          backPlate3,
+          axePivot
+        };
         scene.add(g);
         return g;
       }
 
-      // Tú (rojo y morado) + manada/ecos corriendo contigo (solo rojo y morado)
-      const mainRunner = createRedPurpleRunner(0xdc2626, 0x7e22ce, 1.0, 1.0);
-      mainRunner.position.set(0, 0, 2);
-      mainRunner.rotation.y = Math.PI;
-
-      const packConfigs = [
-        { offsetX: -1.35, offsetZ: 1.2, primary: 0x9333ea, secondary: 0xe11d48, scale: 0.92, opacity: 0.85 },
-        { offsetX: 1.35, offsetZ: 1.3, primary: 0xe11d48, secondary: 0x6b21a8, scale: 0.92, opacity: 0.85 },
-        { offsetX: -0.75, offsetZ: 2.5, primary: 0xb91c1c, secondary: 0xa855f7, scale: 0.86, opacity: 0.72 },
-        { offsetX: 0.8, offsetZ: 2.6, primary: 0x7e22ce, secondary: 0xef4444, scale: 0.86, opacity: 0.72 }
-      ];
-
-      const packRunners = packConfigs.map((cfg) => {
-        const mesh = createRedPurpleRunner(cfg.primary, cfg.secondary, cfg.scale, cfg.opacity);
-        mesh.position.set(mainRunner.position.x + cfg.offsetX, 0, mainRunner.position.z + cfg.offsetZ);
-        return { mesh, ...cfg };
-      });
+      const player = createAxeMonsterRunner();
+      player.position.set(0, 0, 2);
+      player.rotation.y = Math.PI;
 
       // Cámara
       const camBtn = document.getElementById('cam-btn');
@@ -370,18 +408,9 @@
       function canMoveTo(nx, nz) {
         if (Math.abs(nx) > fieldLimit || Math.abs(nz) > fieldLimit) return false;
         for (const c of colliders) {
-          if (Math.hypot(nx - c.x, nz - c.z) < c.radius + 0.6) return false;
+          if (Math.hypot(nx - c.x, nz - c.z) < c.radius + 0.7) return false;
         }
         return true;
-      }
-
-      function animateDogLegs(dogMesh, t, active, phaseOffset = 0) {
-        const swing = active ? Math.sin(t * 14 + phaseOffset) * 0.6 : 0;
-        dogMesh.userData.frontL.rotation.x = swing;
-        dogMesh.userData.backR.rotation.x = swing;
-        dogMesh.userData.frontR.rotation.x = -swing;
-        dogMesh.userData.backL.rotation.x = -swing;
-        dogMesh.position.y = active ? Math.abs(Math.sin(t * 14 + phaseOffset)) * 0.06 : 0;
       }
 
       function loop(now) {
@@ -412,42 +441,37 @@
         const normX = isMoving ? vx / Math.max(1, mag) : 0;
         const normZ = isMoving ? vz / Math.max(1, mag) : 0;
 
-        const nx = mainRunner.position.x + normX * moveSpeedPerSec * dt;
-        const nz = mainRunner.position.z + normZ * moveSpeedPerSec * dt;
+        const nx = player.position.x + normX * moveSpeedPerSec * dt;
+        const nz = player.position.z + normZ * moveSpeedPerSec * dt;
 
-        if (canMoveTo(nx, mainRunner.position.z)) mainRunner.position.x = nx;
-        if (canMoveTo(mainRunner.position.x, nz)) mainRunner.position.z = nz;
+        if (canMoveTo(nx, player.position.z)) player.position.x = nx;
+        if (canMoveTo(player.position.x, nz)) player.position.z = nz;
 
         if (isMoving) {
-          mainRunner.rotation.y = Math.atan2(normX, normZ);
+          player.rotation.y = Math.atan2(normX, normZ);
         }
 
-        animateDogLegs(mainRunner, t, isMoving, 0);
+        const swing = isMoving ? Math.sin(t * 14) * 0.62 : 0;
+        player.userData.frontL.rotation.x = swing;
+        player.userData.backR.rotation.x = swing;
+        player.userData.frontR.rotation.x = -swing;
+        player.userData.backL.rotation.x = -swing;
+        player.position.y = isMoving ? Math.abs(Math.sin(t * 14)) * 0.065 : 0;
 
-        // Copias / manada corriendo en rojo y morado detrás del personaje
-        const sinA = Math.sin(mainRunner.rotation.y);
-        const cosA = Math.cos(mainRunner.rotation.y);
+        // Pulso sutil de las espaldas pegadas y balanceo del hacha
+        const pulse = isMoving ? Math.sin(t * 14) * 0.025 : Math.sin(t * 3) * 0.01;
+        player.userData.backPlate1.position.y = 0.84 + pulse;
+        player.userData.backPlate2.position.y = 0.99 + pulse * 1.4;
+        player.userData.backPlate3.position.y = 1.12 + pulse * 1.8;
+        player.userData.axePivot.rotation.z = isMoving ? Math.sin(t * 14) * 0.18 : 0;
 
-        packRunners.forEach((p, idx) => {
-          const worldOffsetX = p.offsetX * cosA - p.offsetZ * sinA;
-          const worldOffsetZ = -p.offsetX * sinA - p.offsetZ * cosA;
-          const targetX = mainRunner.position.x + worldOffsetX;
-          const targetZ = mainRunner.position.z + worldOffsetZ;
+        perspCam.position.x += (player.position.x - perspCam.position.x) * 0.08;
+        perspCam.position.z += (player.position.z + 15 - perspCam.position.z) * 0.08;
+        perspCam.lookAt(player.position.x, 0.9, player.position.z - 1.5);
 
-          p.mesh.position.x += (targetX - p.mesh.position.x) * 0.16;
-          p.mesh.position.z += (targetZ - p.mesh.position.z) * 0.16;
-          p.mesh.rotation.y = mainRunner.rotation.y;
-          animateDogLegs(p.mesh, t, isMoving, idx * 0.9);
-        });
-
-        // Cámara elevada estilo campo abierto
-        perspCam.position.x += (mainRunner.position.x - perspCam.position.x) * 0.08;
-        perspCam.position.z += (mainRunner.position.z + 15 - perspCam.position.z) * 0.08;
-        perspCam.lookAt(mainRunner.position.x, 0.8, mainRunner.position.z - 1.5);
-
-        orthoCam.position.x += (mainRunner.position.x - orthoCam.position.x) * 0.08;
-        orthoCam.position.z += (mainRunner.position.z + 10 - orthoCam.position.z) * 0.08;
-        orthoCam.lookAt(mainRunner.position.x, 0.6, mainRunner.position.z - 1.0);
+        orthoCam.position.x += (player.position.x - orthoCam.position.x) * 0.08;
+        orthoCam.position.z += (player.position.z + 10 - orthoCam.position.z) * 0.08;
+        orthoCam.lookAt(player.position.x, 0.7, player.position.z - 1.0);
 
         renderer.render(scene, activeCam);
       }
