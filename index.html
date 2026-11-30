@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ciudad 3D - 34 Edificios Azules</title>
+  <title>Mapa Cuadrado de 68 Edificios Azules</title>
   <style>
     * {
       box-sizing: border-box;
@@ -82,7 +82,7 @@
 <body>
 
   <div id="top-bar">
-    <div class="panel" id="status">Cargando ciudad...</div>
+    <div class="panel" id="status">Cargando mapa...</div>
     <button id="cam-btn">Vista: 3D</button>
   </div>
 
@@ -99,11 +99,11 @@
         statusEl.innerText = 'Error cargando 3D';
         return;
       }
-      statusEl.innerText = 'Ciudad - 34 Edificios Azules';
+      statusEl.innerText = 'Mapa Cuadrado - 68 Edificios Azules';
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x161b29);
-      scene.fog = new THREE.FogExp2(0x161b29, 0.014);
+      scene.fog = new THREE.FogExp2(0x161b29, 0.011);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -113,11 +113,11 @@
       document.body.appendChild(renderer.domElement);
 
       const aspect = window.innerWidth / window.innerHeight;
-      const perspCam = new THREE.PerspectiveCamera(60, aspect, 0.1, 260);
+      const perspCam = new THREE.PerspectiveCamera(60, aspect, 0.1, 320);
       perspCam.position.set(0, 10, 16);
 
       const frustum = 13;
-      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 260);
+      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 320);
       orthoCam.position.set(0, 18, 9);
 
       let is3D = true;
@@ -125,16 +125,16 @@
 
       scene.add(new THREE.HemisphereLight(0xcbd5e1, 0x1e293b, 0.68));
       const dirLight = new THREE.DirectionalLight(0xfff2d6, 0.98);
-      dirLight.position.set(16, 28, 18);
+      dirLight.position.set(18, 30, 20);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 1024;
       dirLight.shadow.mapSize.height = 1024;
-      const d = 34;
+      const d = 40;
       dirLight.shadow.camera.left = -d;
       dirLight.shadow.camera.right = d;
       dirLight.shadow.camera.top = d;
       dirLight.shadow.camera.bottom = -d;
-      dirLight.shadow.camera.far = 90;
+      dirLight.shadow.camera.far = 110;
       scene.add(dirLight);
 
       function createFurTexture(baseHex, darkHex, lightHex, repeat = 4) {
@@ -216,19 +216,21 @@
         return tex;
       }
 
-      // Mapa reducido a la mitad de la extensión anterior
-      const mapWidth = 110;
-      const mapDepth = 180;
+      // Mapa en forma de cuadrado definido por los 68 edificios azules en el perímetro
+      const sideCount = 17; // 17 edificios por lado x 4 lados = 68 edificios azules
+      const spacing = 9.5;
+      const halfSpan = ((sideCount - 1) * spacing) / 2; // 76 unidades desde el centro
+      const squareSideSize = halfSpan * 2 + 14; // ~166x166 cuadrado
 
       const ground = new THREE.Mesh(
-        new THREE.BoxGeometry(mapWidth, 0.6, mapDepth),
-        new THREE.MeshStandardMaterial({ map: createRoadTexture(18, 28), roughness: 0.88, metalness: 0.06 })
+        new THREE.BoxGeometry(squareSideSize, 0.6, squareSideSize),
+        new THREE.MeshStandardMaterial({ map: createRoadTexture(26, 26), roughness: 0.88, metalness: 0.06 })
       );
-      ground.position.set(0, -0.3, -25);
+      ground.position.set(0, -0.3, 0);
       ground.receiveShadow = true;
       scene.add(ground);
 
-      // Plaza central donde aparecen los jugadores y el oso café
+      // Zona inicial en el centro donde aparecen tú y el oso café
       const plaza = new THREE.Mesh(
         new THREE.BoxGeometry(18, 0.12, 18),
         new THREE.MeshStandardMaterial({ color: 0x3b4354, roughness: 0.85, metalness: 0.05 })
@@ -237,7 +239,7 @@
       plaza.receiveShadow = true;
       scene.add(plaza);
 
-      // Exactamente 34 edificios azules
+      // 68 edificios azules formando el borde cuadrado (tope del mapa)
       const blueBuildingTex = createBlueBuildingTexture('#1d4ed8', '#bae6fd');
       const blueBuildingMat = new THREE.MeshStandardMaterial({
         map: blueBuildingTex,
@@ -247,30 +249,15 @@
       const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
 
       const buildingColliders = [];
-      const totalBlueBuildings = 34;
+      const bw = 7.4;
+      const bd = 7.4;
+      let indexCounter = 0;
 
-      // Posiciones organizadas evitando la plaza central (0, 0) y dejando calles transitables
-      const gridSlots = [];
-      for (let row = 0; row < 7; row++) {
-        const zPos = 45 - row * 24;
-        for (let col = -2; col <= 2; col++) {
-          const xPos = col * 19;
-          // Evitar bloquear la plaza central
-          if (Math.abs(xPos) < 12 && Math.abs(zPos) < 12) continue;
-          gridSlots.push([xPos, zPos]);
-        }
-      }
+      function addPerimeterBuilding(bx, bz) {
+        const bh = 8 + ((indexCounter * 3) % 7);
+        indexCounter++;
 
-      for (let i = 0; i < totalBlueBuildings; i++) {
-        const slot = gridSlots[i % gridSlots.length];
-        const cycle = Math.floor(i / gridSlots.length);
-        const bx = slot[0] + (cycle === 1 ? (slot[0] >= 0 ? 8 : -8) : 0);
-        const bz = slot[1] - cycle * 6;
-        const bw = 7.5;
-        const bd = 7.5;
-        const bh = 8 + ((i * 3) % 7);
-
-        const sideWalk = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.6, 0.16, bd + 1.6), sideWalkMat);
+        const sideWalk = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.4, 0.16, bd + 1.4), sideWalkMat);
         sideWalk.position.set(bx, 0.04, bz);
         sideWalk.receiveShadow = true;
         scene.add(sideWalk);
@@ -281,15 +268,29 @@
         bMesh.receiveShadow = true;
         scene.add(bMesh);
 
-        buildingColliders.push({ x: bx, z: bz, halfW: bw / 2 + 0.6, halfD: bd / 2 + 0.6 });
+        buildingColliders.push({ x: bx, z: bz, halfW: bw / 2 + 0.5, halfD: bd / 2 + 0.5 });
       }
 
-      // Farolas urbanas
+      // Lado norte (z = -halfSpan) y lado sur (z = +halfSpan): 17 + 17 = 34
+      for (let i = 0; i < sideCount; i++) {
+        const xPos = -halfSpan + i * spacing;
+        addPerimeterBuilding(xPos, -halfSpan);
+        addPerimeterBuilding(xPos, halfSpan);
+      }
+
+      // Lado oeste (x = -halfSpan) y lado este (x = +halfSpan): 17 + 17 = 34 (Total = 68)
+      for (let i = 0; i < sideCount; i++) {
+        const zPos = -halfSpan + i * spacing;
+        addPerimeterBuilding(-halfSpan, zPos);
+        addPerimeterBuilding(halfSpan, zPos);
+      }
+
+      // Farolas cerca de la zona inicial
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
       [
         [-7.5, -7.5], [7.5, -7.5], [-7.5, 7.5], [7.5, 7.5],
-        [-11, -24], [11, -24], [-11, -48], [11, -48]
+        [-22, 0], [22, 0], [0, -22], [0, 22]
       ].forEach(([px, pz]) => {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.6, 8), poleMat);
         pole.position.set(px, 1.8, pz);
@@ -656,9 +657,10 @@
       let lastBtn = 0;
       let prevTime = performance.now();
       const moveSpeedPerSec = 14.5;
+      const innerLimit = halfSpan - 4.5; // Tope justo antes de los 68 edificios del perímetro cuadrado
 
       function canMoveTo(nx, nz) {
-        if (nx < -50 || nx > 50 || nz < -110 || nz > 60) return false;
+        if (Math.abs(nx) > innerLimit || Math.abs(nz) > innerLimit) return false;
         if (Math.hypot(nx - brownBear.position.x, nz - brownBear.position.z) < 1.35) return false;
         for (const b of buildingColliders) {
           if (Math.abs(nx - b.x) < b.halfW && Math.abs(nz - b.z) < b.halfD) {
