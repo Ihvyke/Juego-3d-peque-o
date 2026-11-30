@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Juego 3D Multijugador - Oso Gris</title>
+  <title>Juego 3D Multijugador - Oso Gris Mejorado</title>
   <style>
     * {
       box-sizing: border-box;
@@ -192,43 +192,43 @@
       let is3D = true;
       let activeCam = perspCam;
 
-      // Iluminación anterior con sombras
       scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-      const dirLight = new THREE.DirectionalLight(0xfff4e0, 0.85);
+      const dirLight = new THREE.DirectionalLight(0xfff4e0, 0.9);
       dirLight.position.set(6, 14, 9);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 1024;
       dirLight.shadow.mapSize.height = 1024;
       scene.add(dirLight);
 
-      // Textura procedural de pelo gris para el oso
-      function createFurTexture(baseHex, streakHex) {
+      // Textura procedural de pelaje gris con mayor densidad de hebras
+      function createFurTexture(baseHex, darkHex, lightHex) {
         const c = document.createElement('canvas');
         c.width = 128;
         c.height = 128;
         const ctx = c.getContext('2d');
         ctx.fillStyle = baseHex;
         ctx.fillRect(0, 0, 128, 128);
-        for (let i = 0; i < 1000; i++) {
+        for (let i = 0; i < 1600; i++) {
           const x = Math.random() * 128;
           const y = Math.random() * 128;
-          ctx.strokeStyle = streakHex;
-          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = Math.random() > 0.45 ? darkHex : lightHex;
+          ctx.lineWidth = 1.3;
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(x + (Math.random() - 0.5) * 4, y + 5 + Math.random() * 6);
+          ctx.lineTo(x + (Math.random() - 0.5) * 4.5, y + 5 + Math.random() * 6.5);
           ctx.stroke();
         }
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(3, 3);
+        tex.repeat.set(4, 4);
         return tex;
       }
 
-      const grayBearFurTex = createFurTexture('#6c757d', '#495057');
+      const grayBearFurTex = createFurTexture('#6c757d', '#343a40', '#9aa0a6');
+      const grayBearSnoutTex = createFurTexture('#868e96', '#495057', '#adb5bd');
 
-      // Escenario de 2 cuartos anterior
+      // Escenario de 2 cuartos
       function createRoom(x, color) {
         const floor = new THREE.Mesh(
           new THREE.BoxGeometry(9.8, 0.4, 10),
@@ -355,30 +355,49 @@
         return g;
       }
 
-      // Oso gris con pelo en plataforma con ruedas y cadenas (inspirado en la imagen)
-      function createGrayBearOnCart(x, z) {
+      // Oso gris mejorado en volumen, relieve de pelo y carrito con cadenas
+      function createImprovedGrayBearOnCart(x, z) {
         const g = new THREE.Group();
         const furMat = new THREE.MeshStandardMaterial({
           map: grayBearFurTex,
-          roughness: 0.95,
+          bumpMap: grayBearFurTex,
+          bumpScale: 0.035,
+          roughness: 0.94,
           metalness: 0.0
         });
-        const cartMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.65, metalness: 0.35 });
-        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-        const chainMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.4, metalness: 0.7 });
+        const snoutMat = new THREE.MeshStandardMaterial({
+          map: grayBearSnoutTex,
+          bumpMap: grayBearSnoutTex,
+          bumpScale: 0.02,
+          roughness: 0.9,
+          metalness: 0.0
+        });
+        const cartMat = new THREE.MeshStandardMaterial({ color: 0x52606d, roughness: 0.55, metalness: 0.45 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0x9aa5b1, roughness: 0.4, metalness: 0.6 });
+        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1f2933, roughness: 0.78 });
+        const chainMat = new THREE.MeshStandardMaterial({ color: 0xe09f1f, roughness: 0.35, metalness: 0.78 });
+        const darkMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
 
-        // Carrito / plataforma inferior con ruedas
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.14, 1.05), cartMat);
+        // Plataforma / carrito detallado con borde metálico y ruedas
+        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 1.12), cartMat);
         deck.position.y = 0.22;
         deck.castShadow = true;
         deck.receiveShadow = true;
         g.add(deck);
 
+        const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.05, 0.04), trimMat);
+        frontTrim.position.set(0, 0.26, 0.56);
+        g.add(frontTrim);
+
         [
-          [-0.55, 0.08, -0.4], [0.55, 0.08, -0.4],
-          [-0.55, 0.08, 0.4], [0.55, 0.08, 0.4]
+          [-0.58, 0.09, -0.42], [0.58, 0.09, -0.42],
+          [-0.58, 0.09, 0.42], [0.58, 0.09, 0.42]
         ].forEach(([wx, wy, wz]) => {
-          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 12), wheelMat);
+          const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.12), trimMat);
+          bracket.position.set(wx, wy + 0.05, wz);
+          g.add(bracket);
+
+          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.085, 16), wheelMat);
           wheel.rotation.z = Math.PI / 2;
           wheel.position.set(wx, wy, wz);
           wheel.castShadow = true;
@@ -387,72 +406,119 @@
 
         const baseY = 0.29;
 
-        // Piernas robustas del oso sobre la plataforma
-        const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.36, 12), furMat);
-        legL.position.set(-0.22, baseY + 0.18, 0.04);
-        legL.castShadow = true;
+        // Piernas robustas con patas de apoyo
+        function makeBearLeg(sideX) {
+          const legGroup = new THREE.Group();
+          const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 16), furMat);
+          thigh.scale.set(0.95, 1.15, 1.05);
+          thigh.position.set(0, 0.22, 0.02);
+          thigh.castShadow = true;
 
-        const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.36, 12), furMat);
-        legR.position.set(0.22, baseY + 0.18, 0.04);
-        legR.castShadow = true;
+          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.3), furMat);
+          foot.position.set(0, 0.055, 0.07);
+          foot.castShadow = true;
 
-        // Torso voluminoso
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.48, 18, 18), furMat);
-        body.scale.set(1.12, 1.18, 0.98);
-        body.position.set(0, baseY + 0.68, 0);
+          legGroup.add(thigh, foot);
+          legGroup.position.set(sideX, baseY, 0);
+          return legGroup;
+        }
+
+        g.add(makeBearLeg(-0.24), makeBearLeg(0.24));
+
+        // Torso voluminoso + pecho/vientre redondeado
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 22), furMat);
+        body.scale.set(1.14, 1.22, 1.02);
+        body.position.set(0, baseY + 0.72, 0);
         body.castShadow = true;
+        g.add(body);
 
-        // Brazos flexionados hacia adelante como en la foto
-        const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.46, 12), furMat);
-        armL.position.set(-0.52, baseY + 0.74, 0.14);
-        armL.rotation.x = -0.45;
-        armL.rotation.z = 0.2;
-        armL.castShadow = true;
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 18), snoutMat);
+        belly.scale.set(1.0, 1.1, 0.75);
+        belly.position.set(0, baseY + 0.68, 0.24);
+        belly.castShadow = true;
+        g.add(belly);
 
-        const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.46, 12), furMat);
-        armR.position.set(0.52, baseY + 0.74, 0.14);
-        armR.rotation.x = -0.45;
-        armR.rotation.z = -0.2;
-        armR.castShadow = true;
+        // Brazos musculosos flexionados hacia adelante con puños
+        function makeBearArm(sideSign) {
+          const armGroup = new THREE.Group();
+          const upper = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), furMat);
+          upper.scale.set(0.95, 1.35, 0.95);
+          upper.position.set(0, -0.05, 0.04);
+          upper.castShadow = true;
 
-        // Cabeza, hocico y orejas
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 18), furMat);
-        head.position.set(0, baseY + 1.38, 0.04);
+          const forearm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), furMat);
+          forearm.scale.set(0.95, 1.15, 1.25);
+          forearm.position.set(sideSign * 0.04, -0.24, 0.22);
+          forearm.castShadow = true;
+
+          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 14), furMat);
+          paw.position.set(sideSign * 0.06, -0.32, 0.34);
+          paw.castShadow = true;
+
+          armGroup.add(upper, forearm, paw);
+          armGroup.position.set(sideSign * 0.52, baseY + 0.92, 0.04);
+          armGroup.rotation.z = sideSign * 0.16;
+          return armGroup;
+        }
+
+        g.add(makeBearArm(-1), makeBearArm(1));
+
+        // Cabeza, mejillas, hocico, trufa y orejas redondas
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 22), furMat);
+        head.scale.set(1.06, 0.98, 1.0);
+        head.position.set(0, baseY + 1.42, 0.04);
         head.castShadow = true;
+        g.add(head);
 
-        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), furMat);
-        snout.position.set(0, baseY + 1.32, 0.35);
+        const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), furMat);
+        cheekL.position.set(-0.22, baseY + 1.34, 0.22);
+        const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), furMat);
+        cheekR.position.set(0.22, baseY + 1.34, 0.22);
+        g.add(cheekL, cheekR);
+
+        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), snoutMat);
+        snout.scale.set(1.1, 0.88, 1.15);
+        snout.position.set(0, baseY + 1.34, 0.36);
         snout.castShadow = true;
+        g.add(snout);
 
-        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), furMat);
-        earL.position.set(-0.26, baseY + 1.66, 0.02);
+        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), darkMat);
+        nose.scale.set(1.25, 0.85, 0.85);
+        nose.position.set(0, baseY + 1.4, 0.51);
+        g.add(nose);
+
+        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), furMat);
+        earL.scale.set(1.0, 1.0, 0.75);
+        earL.position.set(-0.28, baseY + 1.72, 0.02);
         earL.castShadow = true;
 
-        const earR = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), furMat);
-        earR.position.set(0.26, baseY + 1.66, 0.02);
+        const earR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), furMat);
+        earR.scale.set(1.0, 1.0, 0.75);
+        earR.position.set(0.28, baseY + 1.72, 0.02);
         earR.castShadow = true;
+        g.add(earL, earR);
 
-        // Cadenas alrededor de las piernas y sobre la plataforma
-        for (let i = 0; i < 14; i++) {
-          const ang = (i / 14) * Math.PI * 2;
-          const link = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.018, 6, 10), chainMat);
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), darkMat);
+        eyeL.position.set(-0.13, baseY + 1.47, 0.35);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), darkMat);
+        eyeR.position.set(0.13, baseY + 1.47, 0.35);
+        g.add(eyeL, eyeR);
+
+        // Cadenas metálicas alrededor de las patas y sobre la plataforma
+        for (let i = 0; i < 20; i++) {
+          const ang = (i / 20) * Math.PI * 2;
+          const link = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.019, 8, 12), chainMat);
           link.position.set(
-            Math.cos(ang) * 0.42,
-            baseY + 0.07 + Math.abs(Math.sin(i * 1.4)) * 0.12,
-            Math.sin(ang) * 0.36
+            Math.cos(ang) * 0.44,
+            baseY + 0.065 + Math.abs(Math.sin(i * 1.6)) * 0.13,
+            Math.sin(ang) * 0.38
           );
           link.rotation.y = ang;
+          link.rotation.x = Math.sin(i) * 0.35;
           link.castShadow = true;
           g.add(link);
         }
 
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
-        eyeL.position.set(-0.12, baseY + 1.42, 0.34);
-        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
-        eyeR.position.set(0.12, baseY + 1.42, 0.34);
-
-        g.add(legL, legR, body, armL, armR, head, snout, earL, earR, eyeL, eyeR);
         g.position.set(x, 0, z);
         scene.add(g);
         return g;
@@ -460,7 +526,7 @@
 
       const charOrange = createOrangePlayer(-5, 0);
       const charYellow = createYellowBunny(5, 0);
-      const grayBearCart = createGrayBearOnCart(2.2, -2.2);
+      const grayBearCart = createImprovedGrayBearOnCart(2.2, -2.2);
 
       let myChar = charOrange;
       let otherChar = charYellow;
@@ -667,7 +733,7 @@
         [
           [charOrange, bOrange, 1.85],
           [charYellow, bYellow, 2.25],
-          [grayBearCart, bBear, 2.35]
+          [grayBearCart, bBear, 2.4]
         ].forEach(([c, b, offsetY]) => {
           const p = c.position.clone();
           p.y += offsetY;
