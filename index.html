@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mapa Cuadrado x10 - 68 Edificios Azules</title>
+  <title>Campo Abierto 3D - Rojo y Morado</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,7 +17,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #141824;
+      background: #141a18;
       touch-action: none;
     }
     canvas {
@@ -36,16 +36,16 @@
       align-items: center;
     }
     .panel {
-      background: rgba(10, 12, 18, 0.85);
-      color: #4ade80;
+      background: rgba(12, 14, 22, 0.86);
+      color: #f43f5e;
       padding: 7px 11px;
       border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       font-size: 12px;
       font-weight: bold;
     }
     button {
-      background: #ff7b00;
+      background: #9333ea;
       color: #fff;
       border: none;
       padding: 7px 11px;
@@ -71,7 +71,7 @@
       width: 46px;
       height: 46px;
       border-radius: 50%;
-      background: #ff7b00;
+      background: #e11d48;
       top: 31px;
       left: 31px;
       box-shadow: 0 3px 10px rgba(0,0,0,0.65);
@@ -82,7 +82,7 @@
 <body>
 
   <div id="top-bar">
-    <div class="panel" id="status">Cargando mapa x10...</div>
+    <div class="panel" id="status">Cargando campo...</div>
     <button id="cam-btn">Vista: 3D</button>
   </div>
 
@@ -99,11 +99,11 @@
         statusEl.innerText = 'Error cargando 3D';
         return;
       }
-      statusEl.innerText = 'Mapa Cuadrado x10 - 68 Edificios Azules';
+      statusEl.innerText = 'Campo Abierto - Rojo y Morado';
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x161b29);
-      scene.fog = new THREE.FogExp2(0x161b29, 0.0022);
+      scene.background = new THREE.Color(0x1b2422);
+      scene.fog = new THREE.FogExp2(0x1b2422, 0.0075);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -113,23 +113,23 @@
       document.body.appendChild(renderer.domElement);
 
       const aspect = window.innerWidth / window.innerHeight;
-      const perspCam = new THREE.PerspectiveCamera(60, aspect, 0.1, 1800);
-      perspCam.position.set(0, 10, 16);
+      const perspCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 350);
+      perspCam.position.set(0, 12, 16);
 
-      const frustum = 13;
-      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 1800);
-      orthoCam.position.set(0, 18, 9);
+      const frustum = 14;
+      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 350);
+      orthoCam.position.set(0, 18, 10);
 
       let is3D = true;
       let activeCam = perspCam;
 
-      scene.add(new THREE.HemisphereLight(0xcbd5e1, 0x1e293b, 0.68));
-      const dirLight = new THREE.DirectionalLight(0xfff2d6, 0.98);
-      dirLight.position.set(18, 30, 20);
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x293226, 0.72));
+      const dirLight = new THREE.DirectionalLight(0xfff4dc, 1.0);
+      dirLight.position.set(20, 32, 18);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 1024;
       dirLight.shadow.mapSize.height = 1024;
-      const d = 40;
+      const d = 45;
       dirLight.shadow.camera.left = -d;
       dirLight.shadow.camera.right = d;
       dirLight.shadow.camera.top = d;
@@ -137,467 +137,174 @@
       dirLight.shadow.camera.far = 110;
       scene.add(dirLight);
 
-      function createFurTexture(baseHex, darkHex, lightHex, repeat = 4) {
-        const c = document.createElement('canvas');
-        c.width = 128;
-        c.height = 128;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = baseHex;
-        ctx.fillRect(0, 0, 128, 128);
-        for (let i = 0; i < 1500; i++) {
-          const x = Math.random() * 128;
-          const y = Math.random() * 128;
-          ctx.strokeStyle = Math.random() > 0.45 ? darkHex : lightHex;
-          ctx.lineWidth = 1.25;
-          ctx.beginPath();
-          ctx.moveTo(x, y);
-          ctx.lineTo(x + (Math.random() - 0.5) * 4, y + 5 + Math.random() * 6);
-          ctx.stroke();
-        }
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(repeat, repeat);
-        return tex;
-      }
-
-      function createRoadTexture(repX, repY) {
+      function createFieldTexture() {
         const c = document.createElement('canvas');
         c.width = 256;
         c.height = 256;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#252b38';
+        ctx.fillStyle = '#3b4d2b';
         ctx.fillRect(0, 0, 256, 256);
 
-        for (let i = 0; i < 2200; i++) {
-          ctx.fillStyle = Math.random() > 0.5 ? '#343c4d' : '#191e27';
+        for (let i = 0; i < 2600; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? '#4c6137' : '#2d3b21';
           ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
         }
 
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
-        for (let x = 16; x < 256; x += 32) {
-          ctx.fillRect(x, 125, 14, 4);
-        }
-        for (let y = 16; y < 256; y += 32) {
-          ctx.fillRect(125, y, 4, 14);
-        }
+        // Sendero de tierra suave
+        ctx.fillStyle = 'rgba(138, 113, 78, 0.35)';
+        ctx.fillRect(96, 0, 64, 256);
+        ctx.fillRect(0, 96, 256, 64);
 
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(repX, repY);
+        tex.repeat.set(22, 22);
         return tex;
       }
 
-      function createBlueBuildingTexture(wallHex, windowHex) {
-        const c = document.createElement('canvas');
-        c.width = 128;
-        c.height = 128;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = wallHex;
-        ctx.fillRect(0, 0, 128, 128);
-
-        for (let i = 0; i < 600; i++) {
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
-          ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
-        }
-
-        ctx.fillStyle = windowHex;
-        for (let row = 14; row < 114; row += 22) {
-          for (let col = 14; col < 114; col += 24) {
-            ctx.fillRect(col, row, 12, 12);
-          }
-        }
-
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(2, 2);
-        return tex;
-      }
-
-      // Mapa multiplicado x10 con los 68 edificios azules formando el cuadrado exterior
-      const mapScale = 10;
-      const sideCount = 17; // 17 x 4 lados = 68 edificios azules
-      const spacing = 9.5 * mapScale; // 95 unidades entre edificios
-      const halfSpan = ((sideCount - 1) * spacing) / 2; // 760 unidades desde el centro
-      const squareSideSize = halfSpan * 2 + 140; // ~1660 x 1660 cuadrado
-
+      // Campo abierto tipo aventura / MMORPG
+      const mapSize = 220;
       const ground = new THREE.Mesh(
-        new THREE.BoxGeometry(squareSideSize, 0.8, squareSideSize),
-        new THREE.MeshStandardMaterial({ map: createRoadTexture(260, 260), roughness: 0.88, metalness: 0.06 })
+        new THREE.BoxGeometry(mapSize, 0.8, mapSize),
+        new THREE.MeshStandardMaterial({ map: createFieldTexture(), roughness: 0.92, metalness: 0.04 })
       );
       ground.position.set(0, -0.4, 0);
       ground.receiveShadow = true;
       scene.add(ground);
 
-      // Zona inicial en el centro donde aparecen tú y el oso café
-      const plaza = new THREE.Mesh(
-        new THREE.BoxGeometry(22, 0.12, 22),
-        new THREE.MeshStandardMaterial({ color: 0x3b4354, roughness: 0.85, metalness: 0.05 })
-      );
-      plaza.position.set(0, 0.02, 0);
-      plaza.receiveShadow = true;
-      scene.add(plaza);
+      // Obstáculos ambientales (rocas y carretas de campo) con colisión
+      const colliders = [];
+      const rockMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.88 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.85 });
+      const roofMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.8 });
 
-      // 68 edificios azules formando el borde cuadrado (tope del mapa x10)
-      const blueBuildingTex = createBlueBuildingTexture('#1d4ed8', '#bae6fd');
-      const blueBuildingMat = new THREE.MeshStandardMaterial({
-        map: blueBuildingTex,
-        roughness: 0.78,
-        metalness: 0.1
-      });
-      const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
+      const propCoords = [
+        [-10, -8, 'cart'], [14, -12, 'rock'], [-18, 12, 'rock'],
+        [18, 14, 'cart'], [-28, -22, 'rock'], [28, -24, 'rock'],
+        [-32, 24, 'cart'], [34, 22, 'rock'], [0, -34, 'rock'],
+        [-12, -38, 'cart'], [16, 36, 'rock'], [-22, 0, 'rock']
+      ];
 
-      const buildingColliders = [];
-      const bw = 7.4 * mapScale;
-      const bd = 7.4 * mapScale;
-      let indexCounter = 0;
-
-      function addPerimeterBuilding(bx, bz) {
-        const bh = (8 + ((indexCounter * 3) % 7)) * mapScale * 0.45;
-        indexCounter++;
-
-        const sideWalk = new THREE.Mesh(new THREE.BoxGeometry(bw + 14, 0.2, bd + 14), sideWalkMat);
-        sideWalk.position.set(bx, 0.05, bz);
-        sideWalk.receiveShadow = true;
-        scene.add(sideWalk);
-
-        const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), blueBuildingMat);
-        bMesh.position.set(bx, bh / 2 + 0.1, bz);
-        bMesh.castShadow = true;
-        bMesh.receiveShadow = true;
-        scene.add(bMesh);
-
-        buildingColliders.push({ x: bx, z: bz, halfW: bw / 2 + 5, halfD: bd / 2 + 5 });
-      }
-
-      // Lado norte y lado sur: 17 + 17 = 34
-      for (let i = 0; i < sideCount; i++) {
-        const xPos = -halfSpan + i * spacing;
-        addPerimeterBuilding(xPos, -halfSpan);
-        addPerimeterBuilding(xPos, halfSpan);
-      }
-
-      // Lado oeste y lado este: 17 + 17 = 34 (Total = 68)
-      for (let i = 0; i < sideCount; i++) {
-        const zPos = -halfSpan + i * spacing;
-        addPerimeterBuilding(-halfSpan, zPos);
-        addPerimeterBuilding(halfSpan, zPos);
-      }
-
-      // Farolas cerca de la zona inicial
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
-      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      [
-        [-8, -8], [8, -8], [-8, 8], [8, 8],
-        [-25, 0], [25, 0], [0, -25], [0, 25]
-      ].forEach(([px, pz]) => {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.6, 8), poleMat);
-        pole.position.set(px, 1.8, pz);
-        pole.castShadow = true;
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), lampMat);
-        lamp.position.set(px, 3.65, pz);
-        scene.add(pole, lamp);
+      propCoords.forEach(([px, pz, type]) => {
+        if (type === 'rock') {
+          const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(1.4, 0), rockMat);
+          rock.scale.set(1.3, 0.85, 1.1);
+          rock.position.set(px, 0.8, pz);
+          rock.castShadow = true;
+          rock.receiveShadow = true;
+          scene.add(rock);
+          colliders.push({ x: px, z: pz, radius: 1.5 });
+        } else {
+          const cart = new THREE.Group();
+          const bed = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.4, 1.5), woodMat);
+          bed.position.y = 0.7;
+          bed.castShadow = true;
+          const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.15, 1.6), roofMat);
+          canopy.position.set(0, 1.75, 0);
+          canopy.rotation.z = 0.08;
+          canopy.castShadow = true;
+          cart.add(bed, canopy);
+          cart.position.set(px, 0, pz);
+          scene.add(cart);
+          colliders.push({ x: px, z: pz, radius: 1.8 });
+        }
       });
 
-      const brownBearFurTex = createFurTexture('#7c4d2b', '#4a2c16', '#a46c43', 4);
-      const brownBearSnoutTex = createFurTexture('#9c663e', '#5c381e', '#c48a5c', 3);
-      const orangeDogFurTex = createFurTexture('#ff7b00', '#c85500', '#ffa447', 3);
-
-      // Oso café en su carrito cerca del inicio
-      function createBrownBearOnCart(x, z, scale = 0.88) {
+      // Personaje principal (solo rojo y morado, estilo perro corredor con múltiples espaldas/capas)
+      function createRedPurpleRunner(primaryHex, secondaryHex, scale = 1.0, opacity = 1.0) {
         const g = new THREE.Group();
-        const furMat = new THREE.MeshStandardMaterial({
-          map: brownBearFurTex,
-          bumpMap: brownBearFurTex,
-          bumpScale: 0.035,
-          roughness: 0.94,
-          metalness: 0.0
+        const isGhost = opacity < 1.0;
+        const mainMat = new THREE.MeshStandardMaterial({
+          color: primaryHex,
+          roughness: 0.65,
+          metalness: 0.1,
+          transparent: isGhost,
+          opacity
         });
-        const snoutMat = new THREE.MeshStandardMaterial({
-          map: brownBearSnoutTex,
-          bumpMap: brownBearSnoutTex,
-          bumpScale: 0.02,
-          roughness: 0.9,
-          metalness: 0.0
-        });
-        const cartMat = new THREE.MeshStandardMaterial({ color: 0x52606d, roughness: 0.55, metalness: 0.45 });
-        const trimMat = new THREE.MeshStandardMaterial({ color: 0x9aa5b1, roughness: 0.4, metalness: 0.6 });
-        const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1f2933, roughness: 0.78 });
-        const chainMat = new THREE.MeshStandardMaterial({ color: 0xe09f1f, roughness: 0.35, metalness: 0.78 });
-        const darkMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-
-        const deck = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 1.12), cartMat);
-        deck.position.y = 0.22;
-        deck.castShadow = true;
-        deck.receiveShadow = true;
-        g.add(deck);
-
-        const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.05, 0.04), trimMat);
-        frontTrim.position.set(0, 0.26, 0.56);
-        g.add(frontTrim);
-
-        [
-          [-0.58, 0.09, -0.42], [0.58, 0.09, -0.42],
-          [-0.58, 0.09, 0.42], [0.58, 0.09, 0.42]
-        ].forEach(([wx, wy, wz]) => {
-          const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.12), trimMat);
-          bracket.position.set(wx, wy + 0.05, wz);
-          g.add(bracket);
-
-          const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.085, 16), wheelMat);
-          wheel.rotation.z = Math.PI / 2;
-          wheel.position.set(wx, wy, wz);
-          wheel.castShadow = true;
-          g.add(wheel);
+        const accentMat = new THREE.MeshStandardMaterial({
+          color: secondaryHex,
+          roughness: 0.65,
+          metalness: 0.1,
+          transparent: isGhost,
+          opacity
         });
 
-        const baseY = 0.29;
-
-        function makeBearLeg(sideX) {
-          const legGroup = new THREE.Group();
-          const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 16), furMat);
-          thigh.scale.set(0.95, 1.15, 1.05);
-          thigh.position.set(0, 0.22, 0.02);
-          thigh.castShadow = true;
-
-          const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.11, 0.3), furMat);
-          foot.position.set(0, 0.055, 0.07);
-          foot.castShadow = true;
-
-          legGroup.add(thigh, foot);
-          legGroup.position.set(sideX, baseY, 0);
-          return legGroup;
-        }
-
-        g.add(makeBearLeg(-0.24), makeBearLeg(0.24));
-
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 22), furMat);
-        body.scale.set(1.14, 1.22, 1.02);
-        body.position.set(0, baseY + 0.72, 0);
-        body.castShadow = true;
-        g.add(body);
-
-        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.38, 18, 18), snoutMat);
-        belly.scale.set(1.0, 1.1, 0.75);
-        belly.position.set(0, baseY + 0.68, 0.24);
-        belly.castShadow = true;
-        g.add(belly);
-
-        function makeBearArm(sideSign) {
-          const armGroup = new THREE.Group();
-          const upper = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), furMat);
-          upper.scale.set(0.95, 1.35, 0.95);
-          upper.position.set(0, -0.05, 0.04);
-          upper.castShadow = true;
-
-          const forearm = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 16), furMat);
-          forearm.scale.set(0.95, 1.15, 1.25);
-          forearm.position.set(sideSign * 0.04, -0.24, 0.22);
-          forearm.castShadow = true;
-
-          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 14), furMat);
-          paw.position.set(sideSign * 0.06, -0.32, 0.34);
-          paw.castShadow = true;
-
-          armGroup.add(upper, forearm, paw);
-          armGroup.position.set(sideSign * 0.52, baseY + 0.92, 0.04);
-          armGroup.rotation.z = sideSign * 0.16;
-          return armGroup;
-        }
-
-        g.add(makeBearArm(-1), makeBearArm(1));
-
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 22), furMat);
-        head.scale.set(1.06, 0.98, 1.0);
-        head.position.set(0, baseY + 1.42, 0.04);
-        head.castShadow = true;
-        g.add(head);
-
-        const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), furMat);
-        cheekL.position.set(-0.22, baseY + 1.34, 0.22);
-        const cheekR = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 14), furMat);
-        cheekR.position.set(0.22, baseY + 1.34, 0.22);
-        g.add(cheekL, cheekR);
-
-        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), snoutMat);
-        snout.scale.set(1.1, 0.88, 1.15);
-        snout.position.set(0, baseY + 1.34, 0.36);
-        snout.castShadow = true;
-        g.add(snout);
-
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), darkMat);
-        nose.scale.set(1.25, 0.85, 0.85);
-        nose.position.set(0, baseY + 1.4, 0.51);
-        g.add(nose);
-
-        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), furMat);
-        earL.scale.set(1.0, 1.0, 0.75);
-        earL.position.set(-0.28, baseY + 1.72, 0.02);
-        earL.castShadow = true;
-
-        const earR = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 16), furMat);
-        earR.scale.set(1.0, 1.0, 0.75);
-        earR.position.set(0.28, baseY + 1.72, 0.02);
-        earR.castShadow = true;
-        g.add(earL, earR);
-
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), darkMat);
-        eyeL.position.set(-0.13, baseY + 1.47, 0.35);
-        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), darkMat);
-        eyeR.position.set(0.13, baseY + 1.47, 0.35);
-        g.add(eyeL, eyeR);
-
-        for (let i = 0; i < 20; i++) {
-          const ang = (i / 20) * Math.PI * 2;
-          const link = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.019, 8, 12), chainMat);
-          link.position.set(
-            Math.cos(ang) * 0.44,
-            baseY + 0.065 + Math.abs(Math.sin(i * 1.6)) * 0.13,
-            Math.sin(ang) * 0.38
-          );
-          link.rotation.y = ang;
-          link.rotation.x = Math.sin(i) * 0.35;
-          link.castShadow = true;
-          g.add(link);
-        }
-
-        g.scale.setScalar(scale);
-        g.position.set(x, 0, z);
-        scene.add(g);
-        return g;
-      }
-
-      // Perrito naranja en 4 patas con cara de cachorro/perro normal
-      function createOrangePuppyQuadruped(x, z) {
-        const g = new THREE.Group();
-        const furMat = new THREE.MeshStandardMaterial({
-          map: orangeDogFurTex,
-          bumpMap: orangeDogFurTex,
-          bumpScale: 0.025,
-          roughness: 0.85,
-          metalness: 0.0
-        });
-        const darkMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-
-        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 18), furMat);
-        torso.scale.set(0.92, 0.88, 1.45);
-        torso.position.set(0, 0.46, 0);
-        torso.castShadow = true;
+        // Cuerpo principal + "varias espaldas" / lomos superpuestos en rojo y morado
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), mainMat);
+        torso.scale.set(0.92, 0.86, 1.48);
+        torso.position.set(0, 0.48, 0);
+        torso.castShadow = !isGhost;
         g.add(torso);
 
-        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.28, 16, 16), furMat);
-        chest.position.set(0, 0.47, 0.28);
-        chest.castShadow = true;
-        g.add(chest);
+        const backLayer1 = new THREE.Mesh(new THREE.SphereGeometry(0.34, 14, 14), accentMat);
+        backLayer1.scale.set(0.98, 0.55, 1.25);
+        backLayer1.position.set(0, 0.66, -0.05);
+        backLayer1.castShadow = !isGhost;
+        g.add(backLayer1);
 
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 18), furMat);
-        head.scale.set(1.04, 0.96, 1.0);
+        const backLayer2 = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 14), mainMat);
+        backLayer2.scale.set(0.9, 0.5, 1.15);
+        backLayer2.position.set(0, 0.78, -0.16);
+        backLayer2.castShadow = !isGhost;
+        g.add(backLayer2);
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 16), mainMat);
         head.position.set(0, 0.74, 0.46);
-        head.castShadow = true;
+        head.castShadow = !isGhost;
         g.add(head);
 
-        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 14), furMat);
-        muzzle.scale.set(1.05, 0.82, 1.15);
-        muzzle.position.set(0, 0.69, 0.69);
-        muzzle.castShadow = true;
-        g.add(muzzle);
+        const snout = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), accentMat);
+        snout.scale.set(1.0, 0.8, 1.2);
+        snout.position.set(0, 0.69, 0.68);
+        g.add(snout);
 
-        const nose = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), darkMat);
-        nose.scale.set(1.2, 0.85, 0.85);
-        nose.position.set(0, 0.74, 0.81);
-        g.add(nose);
-
-        const earL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), furMat);
-        earL.scale.set(0.55, 1.25, 0.85);
-        earL.position.set(-0.23, 0.72, 0.46);
-        earL.rotation.z = 0.25;
-        earL.castShadow = true;
-
-        const earR = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), furMat);
-        earR.scale.set(0.55, 1.25, 0.85);
-        earR.position.set(0.23, 0.72, 0.46);
-        earR.rotation.z = -0.25;
-        earR.castShadow = true;
+        const earL = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 10), accentMat);
+        earL.position.set(-0.16, 0.96, 0.44);
+        earL.rotation.z = 0.2;
+        const earR = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 10), accentMat);
+        earR.position.set(0.16, 0.96, 0.44);
+        earR.rotation.z = -0.2;
         g.add(earL, earR);
 
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), darkMat);
-        eyeL.position.set(-0.11, 0.79, 0.67);
-        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), darkMat);
-        eyeR.position.set(0.11, 0.79, 0.67);
-        g.add(eyeL, eyeR);
-
-        function makePawLeg(lx, lz) {
-          const legPivot = new THREE.Group();
-          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.068, 0.34, 12), furMat);
-          leg.position.set(0, -0.17, 0);
-          leg.castShadow = true;
-
-          const paw = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 10), furMat);
-          paw.scale.set(1.0, 0.65, 1.25);
-          paw.position.set(0, -0.33, 0.03);
-          paw.castShadow = true;
-
-          legPivot.add(leg, paw);
-          legPivot.position.set(lx, 0.36, lz);
-          return legPivot;
+        function makeLeg(lx, lz) {
+          const pivot = new THREE.Group();
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.062, 0.36, 10), accentMat);
+          leg.position.set(0, -0.18, 0);
+          leg.castShadow = !isGhost;
+          pivot.add(leg);
+          pivot.position.set(lx, 0.36, lz);
+          return pivot;
         }
 
-        const frontL = makePawLeg(-0.17, 0.28);
-        const frontR = makePawLeg(0.17, 0.28);
-        const backL = makePawLeg(-0.17, -0.28);
-        const backR = makePawLeg(0.17, -0.28);
+        const frontL = makeLeg(-0.17, 0.28);
+        const frontR = makeLeg(0.17, 0.28);
+        const backL = makeLeg(-0.17, -0.28);
+        const backR = makeLeg(0.17, -0.28);
         g.add(frontL, frontR, backL, backR);
 
         g.userData = { frontL, frontR, backL, backR };
-        g.position.set(x, 0, z);
+        g.scale.setScalar(scale);
         scene.add(g);
         return g;
       }
 
-      const brownBear = createBrownBearOnCart(-2.2, -2.0, 0.88);
-      const puppyPlayer = createOrangePuppyQuadruped(2.0, 2.2);
-      puppyPlayer.rotation.y = Math.PI;
+      // Tú (rojo y morado) + manada/ecos corriendo contigo (solo rojo y morado)
+      const mainRunner = createRedPurpleRunner(0xdc2626, 0x7e22ce, 1.0, 1.0);
+      mainRunner.position.set(0, 0, 2);
+      mainRunner.rotation.y = Math.PI;
 
-      // Cola de ~13 veces el largo del cuerpo con bolas de pelo de colores
-      const tailColors = [
-        '#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be',
-        '#32ade6', '#007aff', '#5856d6', '#af52de', '#ff2d55',
-        '#ff6b6b', '#4ecdc4', '#ffe66d', '#a8e6cf', '#ff8b94',
-        '#6c5ce7', '#00b894', '#fdcb6e', '#e17055', '#74b9ff',
-        '#a29bfe', '#55efc4', '#fab1a0', '#81ecec', '#dfe6e9',
-        '#ff7675'
+      const packConfigs = [
+        { offsetX: -1.35, offsetZ: 1.2, primary: 0x9333ea, secondary: 0xe11d48, scale: 0.92, opacity: 0.85 },
+        { offsetX: 1.35, offsetZ: 1.3, primary: 0xe11d48, secondary: 0x6b21a8, scale: 0.92, opacity: 0.85 },
+        { offsetX: -0.75, offsetZ: 2.5, primary: 0xb91c1c, secondary: 0xa855f7, scale: 0.86, opacity: 0.72 },
+        { offsetX: 0.8, offsetZ: 2.6, primary: 0x7e22ce, secondary: 0xef4444, scale: 0.86, opacity: 0.72 }
       ];
 
-      const tailBalls = [];
-      const totalTailLength = 13.6;
-      const ballCount = tailColors.length;
-
-      for (let i = 0; i < ballCount; i++) {
-        const tRatio = i / (ballCount - 1);
-        const ballFurTex = createFurTexture(tailColors[i], '#1f2937', '#ffffff', 2);
-        const radius = 0.135 * (1 - tRatio * 0.32);
-        const ball = new THREE.Mesh(
-          new THREE.SphereGeometry(radius, 14, 14),
-          new THREE.MeshStandardMaterial({
-            map: ballFurTex,
-            bumpMap: ballFurTex,
-            bumpScale: 0.025,
-            roughness: 0.88,
-            metalness: 0.0
-          })
-        );
-        ball.castShadow = true;
-        ball.receiveShadow = true;
-
-        const distBack = 0.55 + tRatio * totalTailLength;
-        const startX = puppyPlayer.position.x - Math.sin(puppyPlayer.rotation.y) * distBack;
-        const startZ = puppyPlayer.position.z - Math.cos(puppyPlayer.rotation.y) * distBack;
-        ball.position.set(startX, radius + 0.06, startZ);
-        scene.add(ball);
-        tailBalls.push({ mesh: ball, radius });
-      }
+      const packRunners = packConfigs.map((cfg) => {
+        const mesh = createRedPurpleRunner(cfg.primary, cfg.secondary, cfg.scale, cfg.opacity);
+        mesh.position.set(mainRunner.position.x + cfg.offsetX, 0, mainRunner.position.z + cfg.offsetZ);
+        return { mesh, ...cfg };
+      });
 
       // Cámara
       const camBtn = document.getElementById('cam-btn');
@@ -657,18 +364,24 @@
 
       let lastBtn = 0;
       let prevTime = performance.now();
-      const moveSpeedPerSec = 42;
-      const innerLimit = halfSpan - (bw / 2 + 6);
+      const moveSpeedPerSec = 14.5;
+      const fieldLimit = mapSize / 2 - 4;
 
       function canMoveTo(nx, nz) {
-        if (Math.abs(nx) > innerLimit || Math.abs(nz) > innerLimit) return false;
-        if (Math.hypot(nx - brownBear.position.x, nz - brownBear.position.z) < 1.35) return false;
-        for (const b of buildingColliders) {
-          if (Math.abs(nx - b.x) < b.halfW && Math.abs(nz - b.z) < b.halfD) {
-            return false;
-          }
+        if (Math.abs(nx) > fieldLimit || Math.abs(nz) > fieldLimit) return false;
+        for (const c of colliders) {
+          if (Math.hypot(nx - c.x, nz - c.z) < c.radius + 0.6) return false;
         }
         return true;
+      }
+
+      function animateDogLegs(dogMesh, t, active, phaseOffset = 0) {
+        const swing = active ? Math.sin(t * 14 + phaseOffset) * 0.6 : 0;
+        dogMesh.userData.frontL.rotation.x = swing;
+        dogMesh.userData.backR.rotation.x = swing;
+        dogMesh.userData.frontR.rotation.x = -swing;
+        dogMesh.userData.backL.rotation.x = -swing;
+        dogMesh.position.y = active ? Math.abs(Math.sin(t * 14 + phaseOffset)) * 0.06 : 0;
       }
 
       function loop(now) {
@@ -699,61 +412,42 @@
         const normX = isMoving ? vx / Math.max(1, mag) : 0;
         const normZ = isMoving ? vz / Math.max(1, mag) : 0;
 
-        const nx = puppyPlayer.position.x + normX * moveSpeedPerSec * dt;
-        const nz = puppyPlayer.position.z + normZ * moveSpeedPerSec * dt;
+        const nx = mainRunner.position.x + normX * moveSpeedPerSec * dt;
+        const nz = mainRunner.position.z + normZ * moveSpeedPerSec * dt;
 
-        if (canMoveTo(nx, puppyPlayer.position.z)) puppyPlayer.position.x = nx;
-        if (canMoveTo(puppyPlayer.position.x, nz)) puppyPlayer.position.z = nz;
+        if (canMoveTo(nx, mainRunner.position.z)) mainRunner.position.x = nx;
+        if (canMoveTo(mainRunner.position.x, nz)) mainRunner.position.z = nz;
 
         if (isMoving) {
-          puppyPlayer.rotation.y = Math.atan2(normX, normZ);
+          mainRunner.rotation.y = Math.atan2(normX, normZ);
         }
 
-        const legSwing = isMoving ? Math.sin(t * 13) * 0.55 : 0;
-        puppyPlayer.userData.frontL.rotation.x = legSwing;
-        puppyPlayer.userData.backR.rotation.x = legSwing;
-        puppyPlayer.userData.frontR.rotation.x = -legSwing;
-        puppyPlayer.userData.backL.rotation.x = -legSwing;
-        puppyPlayer.position.y = isMoving ? Math.abs(Math.sin(t * 13)) * 0.045 : 0;
+        animateDogLegs(mainRunner, t, isMoving, 0);
 
-        // Cola larga siguiéndote
-        const baseBackX = puppyPlayer.position.x - Math.sin(puppyPlayer.rotation.y) * 0.45;
-        const baseBackZ = puppyPlayer.position.z - Math.cos(puppyPlayer.rotation.y) * 0.45;
+        // Copias / manada corriendo en rojo y morado detrás del personaje
+        const sinA = Math.sin(mainRunner.rotation.y);
+        const cosA = Math.cos(mainRunner.rotation.y);
 
-        let leaderX = baseBackX;
-        let leaderZ = baseBackZ;
-        const segmentSpacing = totalTailLength / ballCount;
+        packRunners.forEach((p, idx) => {
+          const worldOffsetX = p.offsetX * cosA - p.offsetZ * sinA;
+          const worldOffsetZ = -p.offsetX * sinA - p.offsetZ * cosA;
+          const targetX = mainRunner.position.x + worldOffsetX;
+          const targetZ = mainRunner.position.z + worldOffsetZ;
 
-        for (let i = 0; i < tailBalls.length; i++) {
-          const item = tailBalls[i];
-          const dx = leaderX - item.mesh.position.x;
-          const dz = leaderZ - item.mesh.position.z;
-          const dist = Math.hypot(dx, dz) || 0.0001;
+          p.mesh.position.x += (targetX - p.mesh.position.x) * 0.16;
+          p.mesh.position.z += (targetZ - p.mesh.position.z) * 0.16;
+          p.mesh.rotation.y = mainRunner.rotation.y;
+          animateDogLegs(p.mesh, t, isMoving, idx * 0.9);
+        });
 
-          if (dist > segmentSpacing * 0.85) {
-            const pull = (dist - segmentSpacing * 0.85) / dist;
-            item.mesh.position.x += dx * pull * (isMoving ? 0.68 : 0.28);
-            item.mesh.position.z += dz * pull * (isMoving ? 0.68 : 0.28);
-          }
+        // Cámara elevada estilo campo abierto
+        perspCam.position.x += (mainRunner.position.x - perspCam.position.x) * 0.08;
+        perspCam.position.z += (mainRunner.position.z + 15 - perspCam.position.z) * 0.08;
+        perspCam.lookAt(mainRunner.position.x, 0.8, mainRunner.position.z - 1.5);
 
-          const wave = Math.sin(t * 7 - i * 0.45) * 0.035;
-          item.mesh.position.y = item.radius + 0.05 + Math.max(0, wave);
-          item.mesh.rotation.x += isMoving ? 0.14 : 0.02;
-          item.mesh.rotation.z += isMoving ? 0.1 : 0.01;
-
-          leaderX = item.mesh.position.x;
-          leaderZ = item.mesh.position.z;
-        }
-
-        brownBear.rotation.y = Math.sin(t * 0.5) * 0.18;
-
-        perspCam.position.x += (puppyPlayer.position.x - perspCam.position.x) * 0.08;
-        perspCam.position.z += (puppyPlayer.position.z + 15 - perspCam.position.z) * 0.08;
-        perspCam.lookAt(puppyPlayer.position.x, 0.8, puppyPlayer.position.z - 1.5);
-
-        orthoCam.position.x += (puppyPlayer.position.x - orthoCam.position.x) * 0.08;
-        orthoCam.position.z += (puppyPlayer.position.z + 9 - orthoCam.position.z) * 0.08;
-        orthoCam.lookAt(puppyPlayer.position.x, 0.6, puppyPlayer.position.z - 1.0);
+        orthoCam.position.x += (mainRunner.position.x - orthoCam.position.x) * 0.08;
+        orthoCam.position.z += (mainRunner.position.z + 10 - orthoCam.position.z) * 0.08;
+        orthoCam.lookAt(mainRunner.position.x, 0.6, mainRunner.position.z - 1.0);
 
         renderer.render(scene, activeCam);
       }
