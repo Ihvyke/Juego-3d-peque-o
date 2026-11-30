@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ciudad 3D Extendida x33 - Perrito Naranja y Oso Café</title>
+  <title>Ciudad 3D - 34 Edificios Azules</title>
   <style>
     * {
       box-sizing: border-box;
@@ -99,11 +99,11 @@
         statusEl.innerText = 'Error cargando 3D';
         return;
       }
-      statusEl.innerText = 'Ciudad x2 (~13s cruce) + Extensión x33';
+      statusEl.innerText = 'Ciudad - 34 Edificios Azules';
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x161b29);
-      scene.fog = new THREE.FogExp2(0x161b29, 0.0085);
+      scene.fog = new THREE.FogExp2(0x161b29, 0.014);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -113,11 +113,11 @@
       document.body.appendChild(renderer.domElement);
 
       const aspect = window.innerWidth / window.innerHeight;
-      const perspCam = new THREE.PerspectiveCamera(60, aspect, 0.1, 450);
+      const perspCam = new THREE.PerspectiveCamera(60, aspect, 0.1, 260);
       perspCam.position.set(0, 10, 16);
 
       const frustum = 13;
-      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 450);
+      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 260);
       orthoCam.position.set(0, 18, 9);
 
       let is3D = true;
@@ -189,7 +189,7 @@
         return tex;
       }
 
-      function createBuildingTexture(wallHex, windowHex) {
+      function createBlueBuildingTexture(wallHex, windowHex) {
         const c = document.createElement('canvas');
         c.width = 128;
         c.height = 128;
@@ -198,7 +198,7 @@
         ctx.fillRect(0, 0, 128, 128);
 
         for (let i = 0; i < 600; i++) {
-          ctx.fillStyle = 'rgba(0,0,0,0.08)';
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
           ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
         }
 
@@ -216,102 +216,81 @@
         return tex;
       }
 
-      // Mapa base multiplicado por 2 (220x220) + extensión hacia adelante multiplicada por 33 (~3630 unidades en -Z)
-      const baseCitySize = 220;
-      const forwardMultiplier = 33;
-      const forwardLength = baseCitySize * forwardMultiplier; // 7260 en total con extensión hacia adelante (-Z)
+      // Mapa reducido a la mitad de la extensión anterior
+      const mapWidth = 110;
+      const mapDepth = 180;
 
-      // Piso base (x2 respecto al anterior de 110)
-      const baseGround = new THREE.Mesh(
-        new THREE.BoxGeometry(baseCitySize, 0.6, baseCitySize),
-        new THREE.MeshStandardMaterial({ map: createRoadTexture(32, 32), roughness: 0.88, metalness: 0.06 })
+      const ground = new THREE.Mesh(
+        new THREE.BoxGeometry(mapWidth, 0.6, mapDepth),
+        new THREE.MeshStandardMaterial({ map: createRoadTexture(18, 28), roughness: 0.88, metalness: 0.06 })
       );
-      baseGround.position.set(0, -0.3, 0);
-      baseGround.receiveShadow = true;
-      scene.add(baseGround);
-
-      // Extensión del mapa x33 hacia adelante (en dirección -Z, manteniendo la misma escala del mundo)
-      const forwardGround = new THREE.Mesh(
-        new THREE.BoxGeometry(baseCitySize, 0.6, forwardLength),
-        new THREE.MeshStandardMaterial({ map: createRoadTexture(32, 32 * forwardMultiplier), roughness: 0.88, metalness: 0.06 })
-      );
-      forwardGround.position.set(0, -0.3, -baseCitySize / 2 - forwardLength / 2);
-      forwardGround.receiveShadow = true;
-      scene.add(forwardGround);
+      ground.position.set(0, -0.3, -25);
+      ground.receiveShadow = true;
+      scene.add(ground);
 
       // Plaza central donde aparecen los jugadores y el oso café
       const plaza = new THREE.Mesh(
-        new THREE.BoxGeometry(22, 0.12, 22),
+        new THREE.BoxGeometry(18, 0.12, 18),
         new THREE.MeshStandardMaterial({ color: 0x3b4354, roughness: 0.85, metalness: 0.05 })
       );
       plaza.position.set(0, 0.02, 0);
       plaza.receiveShadow = true;
       scene.add(plaza);
 
-      // Edificios distribuidos en la ciudad y repetidos hacia adelante (x33)
-      const buildingPalettes = [
-        ['#475569', '#fde047'],
-        ['#334155', '#7dd3fc'],
-        ['#57534e', '#fed7aa'],
-        ['#3f3f46', '#a5f3fc']
-      ];
+      // Exactamente 34 edificios azules
+      const blueBuildingTex = createBlueBuildingTexture('#1d4ed8', '#bae6fd');
+      const blueBuildingMat = new THREE.MeshStandardMaterial({
+        map: blueBuildingTex,
+        roughness: 0.78,
+        metalness: 0.1
+      });
+      const sideWalkMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 });
 
       const buildingColliders = [];
-      const baseBlockCoords = [
-        [-22, -22, 12, 10, 12], [0, -24, 14, 8, 12], [22, -22, 12, 11, 12],
-        [-24, 0, 10, 13, 12], [24, 0, 10, 14, 12],
-        [-22, 22, 12, 9, 12], [0, 24, 13, 8, 12], [22, 22, 12, 12, 12],
-        [-44, -22, 12, 14, 12], [44, -22, 12, 13, 12],
-        [-44, 22, 12, 11, 12], [44, 22, 12, 15, 12]
-      ];
+      const totalBlueBuildings = 34;
 
-      const allBlocks = [...baseBlockCoords];
-      // Repetir cuadras hacia adelante (-Z) hasta cubrir la extensión x33
-      for (let step = 1; step <= 45; step++) {
-        const zOffset = -step * 56;
-        allBlocks.push(
-          [-24, zOffset, 12, 11 + (step % 5), 12],
-          [24, zOffset, 12, 10 + ((step + 2) % 6), 12],
-          [-48, zOffset - 16, 12, 14, 12],
-          [48, zOffset - 16, 12, 12, 12]
-        );
+      // Posiciones organizadas evitando la plaza central (0, 0) y dejando calles transitables
+      const gridSlots = [];
+      for (let row = 0; row < 7; row++) {
+        const zPos = 45 - row * 24;
+        for (let col = -2; col <= 2; col++) {
+          const xPos = col * 19;
+          // Evitar bloquear la plaza central
+          if (Math.abs(xPos) < 12 && Math.abs(zPos) < 12) continue;
+          gridSlots.push([xPos, zPos]);
+        }
       }
 
-      allBlocks.forEach(([bx, bz, bw, bh, bd], idx) => {
-        const [wHex, winHex] = buildingPalettes[idx % buildingPalettes.length];
-        const bTex = createBuildingTexture(wHex, winHex);
-        const sideWalk = new THREE.Mesh(
-          new THREE.BoxGeometry(bw + 2.2, 0.16, bd + 2.2),
-          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 })
-        );
+      for (let i = 0; i < totalBlueBuildings; i++) {
+        const slot = gridSlots[i % gridSlots.length];
+        const cycle = Math.floor(i / gridSlots.length);
+        const bx = slot[0] + (cycle === 1 ? (slot[0] >= 0 ? 8 : -8) : 0);
+        const bz = slot[1] - cycle * 6;
+        const bw = 7.5;
+        const bd = 7.5;
+        const bh = 8 + ((i * 3) % 7);
+
+        const sideWalk = new THREE.Mesh(new THREE.BoxGeometry(bw + 1.6, 0.16, bd + 1.6), sideWalkMat);
         sideWalk.position.set(bx, 0.04, bz);
         sideWalk.receiveShadow = true;
         scene.add(sideWalk);
 
-        const bMesh = new THREE.Mesh(
-          new THREE.BoxGeometry(bw, bh, bd),
-          new THREE.MeshStandardMaterial({ map: bTex, roughness: 0.8, metalness: 0.08 })
-        );
+        const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), blueBuildingMat);
         bMesh.position.set(bx, bh / 2 + 0.08, bz);
         bMesh.castShadow = true;
         bMesh.receiveShadow = true;
         scene.add(bMesh);
 
-        buildingColliders.push({ x: bx, z: bz, halfW: bw / 2 + 0.8, halfD: bd / 2 + 0.8 });
-      });
-
-      // Farolas urbanas en la zona inicial y a lo largo del camino hacia adelante
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
-      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      const lampPositions = [
-        [-9, -9], [9, -9], [-9, 9], [9, 9],
-        [-16, 0], [16, 0], [0, -16], [0, 16]
-      ];
-      for (let i = 1; i <= 30; i++) {
-        lampPositions.push([-10, -i * 28], [10, -i * 28]);
+        buildingColliders.push({ x: bx, z: bz, halfW: bw / 2 + 0.6, halfD: bd / 2 + 0.6 });
       }
 
-      lampPositions.forEach(([px, pz]) => {
+      // Farolas urbanas
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      [
+        [-7.5, -7.5], [7.5, -7.5], [-7.5, 7.5], [7.5, 7.5],
+        [-11, -24], [11, -24], [-11, -48], [11, -48]
+      ].forEach(([px, pz]) => {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.6, 8), poleMat);
         pole.position.set(px, 1.8, pz);
         pole.castShadow = true;
@@ -324,7 +303,7 @@
       const brownBearSnoutTex = createFurTexture('#9c663e', '#5c381e', '#c48a5c', 3);
       const orangeDogFurTex = createFurTexture('#ff7b00', '#c85500', '#ffa447', 3);
 
-      // Oso café (mismo tamaño ~0.88) colocado en la zona donde aparecen los jugadores
+      // Oso café en su carrito cerca del inicio
       function createBrownBearOnCart(x, z, scale = 0.88) {
         const g = new THREE.Group();
         const furMat = new THREE.MeshStandardMaterial({
@@ -488,7 +467,7 @@
         return g;
       }
 
-      // Perrito naranja en 4 patas (mismo tamaño)
+      // Perrito naranja en 4 patas con cara de cachorro/perro normal
       function createOrangePuppyQuadruped(x, z) {
         const g = new THREE.Group();
         const furMat = new THREE.MeshStandardMaterial({
@@ -579,7 +558,7 @@
       const puppyPlayer = createOrangePuppyQuadruped(2.0, 2.2);
       puppyPlayer.rotation.y = Math.PI;
 
-      // Cola de ~13 veces el largo del cuerpo con bolas de pelo de colores (mismo tamaño)
+      // Cola de ~13 veces el largo del cuerpo con bolas de pelo de colores
       const tailColors = [
         '#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be',
         '#32ade6', '#007aff', '#5856d6', '#af52de', '#ff2d55',
@@ -617,13 +596,6 @@
         scene.add(ball);
         tailBalls.push({ mesh: ball, radius });
       }
-
-      /*
-      // ============================================================
-      // PERSONAJES GUARDADOS PARA MULTIJUGADOR FUTURO
-      // ============================================================
-      function createSavedYellowBunny() { ... }
-      */
 
       // Cámara
       const camBtn = document.getElementById('cam-btn');
@@ -683,16 +655,10 @@
 
       let lastBtn = 0;
       let prevTime = performance.now();
-
-      // Límites: ancho/largo base x2 (~206 unidades -> ~13s de cruce a ~15.8 u/s) y largo hacia adelante x33 (-Z)
-      const minX = -103;
-      const maxX = 103;
-      const maxZ = 103;
-      const minZForward = -(baseCitySize / 2 + forwardLength - 6);
-      const moveSpeedPerSec = 15.8; // ~13 segundos para cruzar el ancho/largo x2 (~206 unidades)
+      const moveSpeedPerSec = 14.5;
 
       function canMoveTo(nx, nz) {
-        if (nx < minX || nx > maxX || nz < minZForward || nz > maxZ) return false;
+        if (nx < -50 || nx > 50 || nz < -110 || nz > 60) return false;
         if (Math.hypot(nx - brownBear.position.x, nz - brownBear.position.z) < 1.35) return false;
         for (const b of buildingColliders) {
           if (Math.abs(nx - b.x) < b.halfW && Math.abs(nz - b.z) < b.halfD) {
@@ -778,7 +744,6 @@
 
         brownBear.rotation.y = Math.sin(t * 0.5) * 0.18;
 
-        // Cámara siguiendo al perrito manteniendo la misma escala
         perspCam.position.x += (puppyPlayer.position.x - perspCam.position.x) * 0.08;
         perspCam.position.z += (puppyPlayer.position.z + 15 - perspCam.position.z) * 0.08;
         perspCam.lookAt(puppyPlayer.position.x, 0.8, puppyPlayer.position.z - 1.5);
