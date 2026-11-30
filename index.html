@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Juego 3D Multijugador - Oso Gris Mejorado</title>
+  <title>Oso Gris Grande en Piso - 3D</title>
   <style>
     * {
       box-sizing: border-box;
@@ -17,7 +17,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #1a1a2e;
+      background: #141722;
       touch-action: none;
     }
     canvas {
@@ -29,43 +29,25 @@
       position: fixed;
       top: 10px;
       left: 10px;
-      right: 10px;
       z-index: 25;
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      gap: 8px;
       align-items: center;
     }
     .panel {
-      background: rgba(0, 0, 0, 0.82);
-      color: #fff;
-      padding: 6px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    #my-id {
+      background: rgba(10, 12, 18, 0.85);
       color: #4ade80;
-      font-weight: bold;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    #room-input {
-      width: 95px;
-      padding: 5px 7px;
-      border-radius: 4px;
-      border: none;
+      padding: 7px 11px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
       font-size: 12px;
-      user-select: text;
-      -webkit-user-select: text;
+      font-weight: bold;
     }
     button {
       background: #ff7b00;
       color: #fff;
       border: none;
-      padding: 6px 10px;
+      padding: 7px 11px;
       border-radius: 6px;
       font-weight: bold;
       font-size: 12px;
@@ -73,13 +55,13 @@
     }
     #joy-zone {
       position: fixed;
-      bottom: 75px;
-      left: 20px;
-      width: 110px;
-      height: 110px;
+      bottom: 30px;
+      left: 22px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.18);
-      border: 2px solid rgba(255, 255, 255, 0.45);
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.35);
       z-index: 20;
       touch-action: none;
     }
@@ -89,90 +71,40 @@
       height: 46px;
       border-radius: 50%;
       background: #ff7b00;
-      top: 30px;
-      left: 30px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      top: 31px;
+      left: 31px;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.65);
       pointer-events: none;
-    }
-    #chat-box {
-      position: fixed;
-      bottom: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-      display: flex;
-      gap: 6px;
-      background: rgba(0, 0, 0, 0.84);
-      padding: 6px;
-      border-radius: 8px;
-      width: 92%;
-      max-width: 380px;
-    }
-    #chat-input {
-      flex: 1;
-      padding: 8px;
-      border: none;
-      border-radius: 4px;
-      outline: none;
-      font-size: 14px;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .bubble {
-      position: fixed;
-      background: #fff;
-      color: #111;
-      padding: 5px 10px;
-      border-radius: 12px;
-      font-size: 12px;
-      font-weight: bold;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
-      transform: translate(-50%, -100%);
-      pointer-events: none;
-      white-space: nowrap;
-      z-index: 10;
     }
   </style>
 </head>
 <body>
 
   <div id="top-bar">
-    <div class="panel">
-      <span>Tu ID:</span>
-      <span id="my-id">Creando...</span>
-    </div>
-    <div class="panel">
-      <input type="text" id="room-input" placeholder="ID amigo..." />
-      <button id="connect-btn">Unirse</button>
-    </div>
+    <div class="panel" id="status">Cargando...</div>
     <button id="cam-btn">Vista: 3D</button>
   </div>
-
-  <div id="bubbles-layer"></div>
 
   <div id="joy-zone">
     <div id="joy-stick"></div>
   </div>
 
-  <div id="chat-box">
-    <input type="text" id="chat-input" placeholder="Escribe un mensaje..." maxlength="35" />
-    <button id="send-btn">Enviar</button>
-  </div>
-
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script>
     window.addEventListener('load', () => {
+      const statusEl = document.getElementById('status');
       if (typeof THREE === 'undefined') {
-        document.getElementById('my-id').innerText = 'Error 3D';
+        statusEl.style.color = '#f87171';
+        statusEl.innerText = 'Error cargando 3D';
         return;
       }
+      statusEl.innerText = 'Oso Grande - Listo';
 
       const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x1a1a2e);
-      scene.fog = new THREE.Fog(0x1a1a2e, 22, 45);
+      scene.background = new THREE.Color(0x141722);
+      scene.fog = new THREE.FogExp2(0x141722, 0.02);
 
-      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.shadowMap.enabled = true;
@@ -180,27 +112,51 @@
       document.body.appendChild(renderer.domElement);
 
       const aspect = window.innerWidth / window.innerHeight;
-      const perspCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 100);
-      perspCam.position.set(0, 10, 14);
-      perspCam.lookAt(0, 0, 0);
+      const perspCam = new THREE.PerspectiveCamera(58, aspect, 0.1, 120);
+      perspCam.position.set(0, 8.5, 14.5);
 
-      const frustum = 10;
-      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 100);
-      orthoCam.position.set(0, 15, 6);
-      orthoCam.lookAt(0, 0, 0);
+      const frustum = 11;
+      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 120);
+      orthoCam.position.set(0, 15, 7);
 
       let is3D = true;
       let activeCam = perspCam;
 
+      // Iluminación
       scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-      const dirLight = new THREE.DirectionalLight(0xfff4e0, 0.9);
-      dirLight.position.set(6, 14, 9);
+      const dirLight = new THREE.DirectionalLight(0xfff4e0, 0.95);
+      dirLight.position.set(8, 16, 10);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.width = 1024;
       dirLight.shadow.mapSize.height = 1024;
+      const d = 18;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
       scene.add(dirLight);
 
-      // Textura procedural de pelaje gris con mayor densidad de hebras
+      // Texturas procedurales ligeras
+      function createFloorTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#2a3441';
+        ctx.fillRect(0, 0, 128, 128);
+        for (let i = 0; i < 1500; i++) {
+          const x = Math.random() * 128;
+          const y = Math.random() * 128;
+          ctx.fillStyle = Math.random() > 0.5 ? '#3b4859' : '#1b222c';
+          ctx.fillRect(x, y, 2, 2);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(10, 10);
+        return tex;
+      }
+
       function createFurTexture(baseHex, darkHex, lightHex) {
         const c = document.createElement('canvas');
         c.width = 128;
@@ -225,138 +181,20 @@
         return tex;
       }
 
+      // Piso único amplio
+      const floor = new THREE.Mesh(
+        new THREE.BoxGeometry(34, 0.5, 34),
+        new THREE.MeshStandardMaterial({ map: createFloorTexture(), roughness: 0.85, metalness: 0.06 })
+      );
+      floor.position.set(0, -0.25, 0);
+      floor.receiveShadow = true;
+      scene.add(floor);
+
       const grayBearFurTex = createFurTexture('#6c757d', '#343a40', '#9aa0a6');
       const grayBearSnoutTex = createFurTexture('#868e96', '#495057', '#adb5bd');
 
-      // Escenario de 2 cuartos
-      function createRoom(x, color) {
-        const floor = new THREE.Mesh(
-          new THREE.BoxGeometry(9.8, 0.4, 10),
-          new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05 })
-        );
-        floor.position.set(x, -0.2, 0);
-        floor.receiveShadow = true;
-        scene.add(floor);
-      }
-      createRoom(-5, 0x3a506b);
-      createRoom(5, 0x386641);
-
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0xadb5bd, roughness: 0.8 });
-      [
-        { x: 0, z: -5, w: 20, d: 0.4 }, { x: 0, z: 5, w: 20, d: 0.4 },
-        { x: -10, z: 0, w: 0.4, d: 10 }, { x: 10, z: 0, w: 0.4, d: 10 },
-        { x: 0, z: -3.2, w: 0.4, d: 3.6 }, { x: 0, z: 3.2, w: 0.4, d: 3.6 }
-      ].forEach(w => {
-        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w.w, 1.8, w.d), wallMat);
-        mesh.position.set(w.x, 0.9, w.z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-      });
-
-      // Jugador Naranja con ropa 3D
-      function createOrangePlayer(x, z) {
-        const g = new THREE.Group();
-        const skinMat = new THREE.MeshStandardMaterial({ color: 0xff7b00, roughness: 0.55 });
-        const shirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
-        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: 0.7 });
-
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.18), pantsMat);
-        legL.position.set(-0.13, 0.21, 0);
-        legL.castShadow = true;
-
-        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.18), pantsMat);
-        legR.position.set(0.13, 0.21, 0);
-        legR.castShadow = true;
-
-        const shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.56, 16), shirtMat);
-        shirt.position.y = 0.7;
-        shirt.castShadow = true;
-
-        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.15), shirtMat);
-        armL.position.set(-0.42, 0.72, 0);
-        armL.castShadow = true;
-
-        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.15), shirtMat);
-        armR.position.set(0.42, 0.72, 0);
-        armR.castShadow = true;
-
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 18), skinMat);
-        head.position.y = 1.28;
-        head.castShadow = true;
-
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
-        eyeL.position.set(-0.1, 1.31, 0.28);
-        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
-        eyeR.position.set(0.1, 1.31, 0.28);
-
-        g.add(legL, legR, shirt, armL, armR, head, eyeL, eyeR);
-        g.userData = { legL, legR, armL, armR };
-        g.position.set(x, 0, z);
-        scene.add(g);
-        return g;
-      }
-
-      // Conejo 3D todo amarillo
-      function createYellowBunny(x, z) {
-        const g = new THREE.Group();
-        const bunnyMat = new THREE.MeshStandardMaterial({ color: 0xffd60a, roughness: 0.6 });
-
-        const legL = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.22), bunnyMat);
-        legL.position.set(-0.14, 0.18, 0.03);
-        legL.castShadow = true;
-
-        const legR = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.22), bunnyMat);
-        legR.position.set(0.14, 0.18, 0.03);
-        legR.castShadow = true;
-
-        const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 18), bunnyMat);
-        body.scale.set(0.95, 1.15, 0.9);
-        body.position.y = 0.62;
-        body.castShadow = true;
-
-        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.36, 0.13), bunnyMat);
-        armL.position.set(-0.38, 0.68, 0.04);
-        armL.castShadow = true;
-
-        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.36, 0.13), bunnyMat);
-        armR.position.set(0.38, 0.68, 0.04);
-        armR.castShadow = true;
-
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 18), bunnyMat);
-        head.position.y = 1.24;
-        head.castShadow = true;
-
-        const earL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.52, 12), bunnyMat);
-        earL.position.set(-0.12, 1.72, -0.02);
-        earL.rotation.z = 0.08;
-        earL.castShadow = true;
-
-        const earR = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.52, 12), bunnyMat);
-        earR.position.set(0.12, 1.72, -0.02);
-        earR.rotation.z = -0.08;
-        earR.castShadow = true;
-
-        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), bunnyMat);
-        tail.position.set(0, 0.45, -0.35);
-        tail.castShadow = true;
-
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
-        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
-        eyeL.position.set(-0.1, 1.27, 0.28);
-        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
-        eyeR.position.set(0.1, 1.27, 0.28);
-
-        g.add(legL, legR, body, armL, armR, head, earL, earR, tail, eyeL, eyeR);
-        g.userData = { legL, legR, armL, armR };
-        g.position.set(x, 0, z);
-        scene.add(g);
-        return g;
-      }
-
-      // Oso gris mejorado en volumen, relieve de pelo y carrito con cadenas
-      function createImprovedGrayBearOnCart(x, z) {
+      // Oso gris grande parado sobre su plataforma con ruedas y cadenas
+      function createBigGrayBear(x, z, scale = 1.65) {
         const g = new THREE.Group();
         const furMat = new THREE.MeshStandardMaterial({
           map: grayBearFurTex,
@@ -378,7 +216,6 @@
         const chainMat = new THREE.MeshStandardMaterial({ color: 0xe09f1f, roughness: 0.35, metalness: 0.78 });
         const darkMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
 
-        // Plataforma / carrito detallado con borde metálico y ruedas
         const deck = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.14, 1.12), cartMat);
         deck.position.y = 0.22;
         deck.castShadow = true;
@@ -406,7 +243,6 @@
 
         const baseY = 0.29;
 
-        // Piernas robustas con patas de apoyo
         function makeBearLeg(sideX) {
           const legGroup = new THREE.Group();
           const thigh = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 16), furMat);
@@ -425,7 +261,6 @@
 
         g.add(makeBearLeg(-0.24), makeBearLeg(0.24));
 
-        // Torso voluminoso + pecho/vientre redondeado
         const body = new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 22), furMat);
         body.scale.set(1.14, 1.22, 1.02);
         body.position.set(0, baseY + 0.72, 0);
@@ -438,7 +273,6 @@
         belly.castShadow = true;
         g.add(belly);
 
-        // Brazos musculosos flexionados hacia adelante con puños
         function makeBearArm(sideSign) {
           const armGroup = new THREE.Group();
           const upper = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), furMat);
@@ -463,7 +297,6 @@
 
         g.add(makeBearArm(-1), makeBearArm(1));
 
-        // Cabeza, mejillas, hocico, trufa y orejas redondas
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.38, 22, 22), furMat);
         head.scale.set(1.06, 0.98, 1.0);
         head.position.set(0, baseY + 1.42, 0.04);
@@ -504,7 +337,6 @@
         eyeR.position.set(0.13, baseY + 1.47, 0.35);
         g.add(eyeL, eyeR);
 
-        // Cadenas metálicas alrededor de las patas y sobre la plataforma
         for (let i = 0; i < 20; i++) {
           const ang = (i / 20) * Math.PI * 2;
           const link = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.019, 8, 12), chainMat);
@@ -519,106 +351,70 @@
           g.add(link);
         }
 
+        g.scale.setScalar(scale);
         g.position.set(x, 0, z);
         scene.add(g);
         return g;
       }
 
-      const charOrange = createOrangePlayer(-5, 0);
-      const charYellow = createYellowBunny(5, 0);
-      const grayBearCart = createImprovedGrayBearOnCart(2.2, -2.2);
+      // Tú (jugador naranja) para moverte en el piso viendo al oso grande
+      function createPlayer(x, z) {
+        const g = new THREE.Group();
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xff7b00, roughness: 0.55 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.65 });
+        const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: 0.7 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.65 });
 
-      let myChar = charOrange;
-      let otherChar = charYellow;
-      let conn = null;
+        function makeLeg(sideX) {
+          const legGroup = new THREE.Group();
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.36, 0.18), pantsMat);
+          leg.position.y = -0.18;
+          leg.castShadow = true;
 
-      function animateWalk(char, moving, time) {
-        if (!char.userData.legL) return;
-        const swing = moving ? Math.sin(time * 10) * 0.55 : 0;
-        char.userData.legL.rotation.x = swing;
-        char.userData.legR.rotation.x = -swing;
-        char.userData.armL.rotation.x = -swing * 0.7;
-        char.userData.armR.rotation.x = swing * 0.7;
-      }
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.24), shoeMat);
+          shoe.position.set(0, -0.37, 0.03);
+          shoe.castShadow = true;
 
-      // Burbujas de chat
-      const bubblesLayer = document.getElementById('bubbles-layer');
-      function makeBubble(txt) {
-        const d = document.createElement('div');
-        d.className = 'bubble';
-        d.innerText = txt;
-        bubblesLayer.appendChild(d);
-        return d;
-      }
-      const bOrange = makeBubble('Naranja');
-      const bYellow = makeBubble('Conejo amarillo');
-      const bBear = makeBubble('Oso gris');
-
-      let myBubble = bOrange;
-      let otherBubble = bYellow;
-
-      // Multijugador PeerJS
-      const myIdEl = document.getElementById('my-id');
-      const roomInput = document.getElementById('room-input');
-      const connectBtn = document.getElementById('connect-btn');
-
-      const shortId = 'sala-' + Math.random().toString(36).substring(2, 6);
-      const peer = new Peer(shortId);
-
-      function setupConnection(c) {
-        conn = c;
-        conn.on('open', () => {
-          myIdEl.innerText = 'Conectado!';
-        });
-        conn.on('data', (data) => {
-          if (data.type === 'move') {
-            const moved = Math.hypot(data.x - otherChar.position.x, data.z - otherChar.position.z) > 0.005;
-            otherChar.position.x = data.x;
-            otherChar.position.z = data.z;
-            otherChar.rotation.y = data.rot;
-            animateWalk(otherChar, moved, performance.now() * 0.001);
-          } else if (data.type === 'chat') {
-            otherBubble.innerText = data.text;
-          }
-        });
-      }
-
-      peer.on('open', (id) => {
-        myIdEl.innerText = id;
-      });
-
-      peer.on('connection', (incomingConn) => {
-        myChar = charOrange;
-        otherChar = charYellow;
-        myBubble = bOrange;
-        otherBubble = bYellow;
-        setupConnection(incomingConn);
-      });
-
-      connectBtn.onclick = () => {
-        const targetId = roomInput.value.trim();
-        if (!targetId || !peer) return;
-        myChar = charYellow;
-        otherChar = charOrange;
-        myBubble = bYellow;
-        otherBubble = bOrange;
-        const outgoingConn = peer.connect(targetId);
-        setupConnection(outgoingConn);
-      };
-
-      // Chat
-      const chatInput = document.getElementById('chat-input');
-      function sendChat() {
-        const txt = chatInput.value.trim();
-        if (!txt) return;
-        myBubble.innerText = txt;
-        chatInput.value = '';
-        if (conn && conn.open) {
-          conn.send({ type: 'chat', text: txt });
+          legGroup.add(leg, shoe);
+          legGroup.position.set(sideX, 0.42, 0);
+          return legGroup;
         }
+
+        const legL = makeLeg(-0.13);
+        const legR = makeLeg(0.13);
+
+        const shirt = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.56, 16), shirtMat);
+        shirt.position.y = 0.7;
+        shirt.castShadow = true;
+
+        const armL = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.15), shirtMat);
+        armL.position.set(-0.42, 0.72, 0);
+        armL.castShadow = true;
+
+        const armR = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.44, 0.15), shirtMat);
+        armR.position.set(0.42, 0.72, 0);
+        armR.castShadow = true;
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 18), skinMat);
+        head.position.y = 1.28;
+        head.castShadow = true;
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
+        eyeL.position.set(-0.1, 1.31, 0.28);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), eyeMat);
+        eyeR.position.set(0.1, 1.31, 0.28);
+
+        g.add(legL, legR, shirt, armL, armR, head, eyeL, eyeR);
+        g.userData = { legL, legR, armL, armR };
+        g.position.set(x, 0, z);
+        scene.add(g);
+        return g;
       }
-      document.getElementById('send-btn').onclick = sendChat;
-      chatInput.onkeydown = (e) => { if (e.key === 'Enter') sendChat(); e.stopPropagation(); };
+
+      const bigBear = createBigGrayBear(0, -1.5, 1.75);
+      const player = createPlayer(0, 4.8);
+      player.rotation.y = Math.PI;
 
       // Cámara
       const camBtn = document.getElementById('cam-btn');
@@ -652,7 +448,7 @@
 
       function resetJoystick() {
         joyActive = false; joyX = 0; joyZ = 0;
-        joyStick.style.left = '30px'; joyStick.style.top = '30px';
+        joyStick.style.left = '31px'; joyStick.style.top = '31px';
       }
 
       joyZone.addEventListener('touchstart', (e) => {
@@ -668,17 +464,15 @@
       joyZone.addEventListener('touchend', resetJoystick);
       joyZone.addEventListener('touchcancel', resetJoystick);
 
-      // Teclado + PS4
+      // Teclado + mando
       const keys = {};
       window.onkeydown = (e) => {
-        if (document.activeElement === chatInput || document.activeElement === roomInput) return;
         keys[e.key.toLowerCase()] = true;
         if (e.key.toLowerCase() === 'c') toggleCam();
       };
       window.onkeyup = (e) => keys[e.key.toLowerCase()] = false;
 
       let lastBtn = 0;
-      let lastSend = 0;
 
       function loop(now) {
         requestAnimationFrame(loop);
@@ -701,46 +495,38 @@
         }
 
         const isMoving = Math.hypot(vx, vz) > 0.08;
-        const nx = myChar.position.x + vx * 0.11;
-        const nz = myChar.position.z + vz * 0.11;
-        if (nx > -9.2 && nx < 9.2 && !(Math.abs(nx) < 0.6 && Math.abs(myChar.position.z) > 1.3)) {
-          myChar.position.x = nx;
+        const nx = Math.max(-15, Math.min(15, player.position.x + vx * 0.13));
+        const nz = Math.max(-15, Math.min(15, player.position.z + vz * 0.13));
+
+        // Evitar atravesar el centro del oso grande
+        const distBear = Math.hypot(nx - bigBear.position.x, nz - bigBear.position.z);
+        if (distBear > 2.2) {
+          player.position.x = nx;
+          player.position.z = nz;
         }
-        if (nz > -4.2 && nz < 4.2) myChar.position.z = nz;
 
         if (isMoving) {
-          myChar.rotation.y = Math.atan2(vx, vz);
-        }
-        animateWalk(myChar, isMoving, t);
-
-        grayBearCart.rotation.y = Math.sin(t * 0.7) * 0.2;
-
-        if (conn && conn.open && Date.now() - lastSend > 50) {
-          conn.send({
-            type: 'move',
-            x: myChar.position.x,
-            z: myChar.position.z,
-            rot: myChar.rotation.y
-          });
-          lastSend = Date.now();
+          player.rotation.y = Math.atan2(vx, vz);
         }
 
-        perspCam.position.x += (myChar.position.x - perspCam.position.x) * 0.08;
-        perspCam.lookAt(myChar.position.x, 0.5, myChar.position.z);
-        orthoCam.position.x += (myChar.position.x - orthoCam.position.x) * 0.08;
-        orthoCam.lookAt(myChar.position.x, 0, myChar.position.z);
+        const swing = isMoving ? Math.sin(t * 10) * 0.55 : 0;
+        player.userData.legL.rotation.x = swing;
+        player.userData.legR.rotation.x = -swing;
+        player.userData.armL.rotation.x = -swing * 0.7;
+        player.userData.armR.rotation.x = swing * 0.7;
 
-        [
-          [charOrange, bOrange, 1.85],
-          [charYellow, bYellow, 2.25],
-          [grayBearCart, bBear, 2.4]
-        ].forEach(([c, b, offsetY]) => {
-          const p = c.position.clone();
-          p.y += offsetY;
-          p.project(activeCam);
-          b.style.left = ((p.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-          b.style.top = ((-(p.y * 0.5) + 0.5) * window.innerHeight) + 'px';
-        });
+        // Giro sutil del oso grande
+        bigBear.rotation.y = Math.sin(t * 0.5) * 0.18;
+
+        // Encuadre que muestra tanto al oso grande como a ti moviéndote
+        const midX = (bigBear.position.x + player.position.x) * 0.45;
+        const midZ = (bigBear.position.z + player.position.z) * 0.45;
+        perspCam.position.x += (midX - perspCam.position.x) * 0.07;
+        perspCam.position.z += (14.5 + midZ * 0.25 - perspCam.position.z) * 0.07;
+        perspCam.lookAt(midX, 1.3, midZ);
+
+        orthoCam.position.x += (midX - orthoCam.position.x) * 0.07;
+        orthoCam.lookAt(midX, 1.0, midZ);
 
         renderer.render(scene, activeCam);
       }
