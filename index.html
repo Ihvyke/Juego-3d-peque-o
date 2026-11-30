@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Ciudad 3D - Perrito Naranja y Oso Café</title>
+  <title>Ciudad 3D Extendida x33 - Perrito Naranja y Oso Café</title>
   <style>
     * {
       box-sizing: border-box;
@@ -99,11 +99,11 @@
         statusEl.innerText = 'Error cargando 3D';
         return;
       }
-      statusEl.innerText = 'Ciudad Abierta - Perrito y Oso Café';
+      statusEl.innerText = 'Ciudad x2 (~13s cruce) + Extensión x33';
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x161b29);
-      scene.fog = new THREE.FogExp2(0x161b29, 0.011);
+      scene.fog = new THREE.FogExp2(0x161b29, 0.0085);
 
       const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -113,17 +113,16 @@
       document.body.appendChild(renderer.domElement);
 
       const aspect = window.innerWidth / window.innerHeight;
-      const perspCam = new THREE.PerspectiveCamera(60, aspect, 0.1, 220);
+      const perspCam = new THREE.PerspectiveCamera(60, aspect, 0.1, 450);
       perspCam.position.set(0, 10, 16);
 
       const frustum = 13;
-      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 220);
+      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 450);
       orthoCam.position.set(0, 18, 9);
 
       let is3D = true;
       let activeCam = perspCam;
 
-      // Iluminación urbana
       scene.add(new THREE.HemisphereLight(0xcbd5e1, 0x1e293b, 0.68));
       const dirLight = new THREE.DirectionalLight(0xfff2d6, 0.98);
       dirLight.position.set(16, 28, 18);
@@ -138,7 +137,6 @@
       dirLight.shadow.camera.far = 90;
       scene.add(dirLight);
 
-      // Texturas ligeras generadas por código
       function createFurTexture(baseHex, darkHex, lightHex, repeat = 4) {
         const c = document.createElement('canvas');
         c.width = 128;
@@ -163,7 +161,7 @@
         return tex;
       }
 
-      function createRoadTexture() {
+      function createRoadTexture(repX, repY) {
         const c = document.createElement('canvas');
         c.width = 256;
         c.height = 256;
@@ -171,13 +169,11 @@
         ctx.fillStyle = '#252b38';
         ctx.fillRect(0, 0, 256, 256);
 
-        // Grano de asfalto
         for (let i = 0; i < 2200; i++) {
           ctx.fillStyle = Math.random() > 0.5 ? '#343c4d' : '#191e27';
           ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
         }
 
-        // Líneas de carril discretas en cuadrícula
         ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
         for (let x = 16; x < 256; x += 32) {
           ctx.fillRect(x, 125, 14, 4);
@@ -189,7 +185,7 @@
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(16, 16);
+        tex.repeat.set(repX, repY);
         return tex;
       }
 
@@ -220,17 +216,30 @@
         return tex;
       }
 
-      // Suelo amplio de ciudad
-      const citySize = 110;
-      const ground = new THREE.Mesh(
-        new THREE.BoxGeometry(citySize, 0.6, citySize),
-        new THREE.MeshStandardMaterial({ map: createRoadTexture(), roughness: 0.88, metalness: 0.06 })
-      );
-      ground.position.set(0, -0.3, 0);
-      ground.receiveShadow = true;
-      scene.add(ground);
+      // Mapa base multiplicado por 2 (220x220) + extensión hacia adelante multiplicada por 33 (~3630 unidades en -Z)
+      const baseCitySize = 220;
+      const forwardMultiplier = 33;
+      const forwardLength = baseCitySize * forwardMultiplier; // 7260 en total con extensión hacia adelante (-Z)
 
-      // Plaza central / zona donde aparecen los jugadores y el oso café
+      // Piso base (x2 respecto al anterior de 110)
+      const baseGround = new THREE.Mesh(
+        new THREE.BoxGeometry(baseCitySize, 0.6, baseCitySize),
+        new THREE.MeshStandardMaterial({ map: createRoadTexture(32, 32), roughness: 0.88, metalness: 0.06 })
+      );
+      baseGround.position.set(0, -0.3, 0);
+      baseGround.receiveShadow = true;
+      scene.add(baseGround);
+
+      // Extensión del mapa x33 hacia adelante (en dirección -Z, manteniendo la misma escala del mundo)
+      const forwardGround = new THREE.Mesh(
+        new THREE.BoxGeometry(baseCitySize, 0.6, forwardLength),
+        new THREE.MeshStandardMaterial({ map: createRoadTexture(32, 32 * forwardMultiplier), roughness: 0.88, metalness: 0.06 })
+      );
+      forwardGround.position.set(0, -0.3, -baseCitySize / 2 - forwardLength / 2);
+      forwardGround.receiveShadow = true;
+      scene.add(forwardGround);
+
+      // Plaza central donde aparecen los jugadores y el oso café
       const plaza = new THREE.Mesh(
         new THREE.BoxGeometry(22, 0.12, 22),
         new THREE.MeshStandardMaterial({ color: 0x3b4354, roughness: 0.85, metalness: 0.05 })
@@ -239,7 +248,7 @@
       plaza.receiveShadow = true;
       scene.add(plaza);
 
-      // Edificios distribuidos alrededor de las calles (dejando avenidas amplias)
+      // Edificios distribuidos en la ciudad y repetidos hacia adelante (x33)
       const buildingPalettes = [
         ['#475569', '#fde047'],
         ['#334155', '#7dd3fc'],
@@ -248,15 +257,27 @@
       ];
 
       const buildingColliders = [];
-      const blockCoords = [
+      const baseBlockCoords = [
         [-22, -22, 12, 10, 12], [0, -24, 14, 8, 12], [22, -22, 12, 11, 12],
         [-24, 0, 10, 13, 12], [24, 0, 10, 14, 12],
         [-22, 22, 12, 9, 12], [0, 24, 13, 8, 12], [22, 22, 12, 12, 12],
-        [-38, -12, 10, 15, 10], [38, -12, 10, 12, 10],
-        [-38, 14, 10, 11, 10], [38, 14, 10, 15, 10]
+        [-44, -22, 12, 14, 12], [44, -22, 12, 13, 12],
+        [-44, 22, 12, 11, 12], [44, 22, 12, 15, 12]
       ];
 
-      blockCoords.forEach(([bx, bz, bw, bh, bd], idx) => {
+      const allBlocks = [...baseBlockCoords];
+      // Repetir cuadras hacia adelante (-Z) hasta cubrir la extensión x33
+      for (let step = 1; step <= 45; step++) {
+        const zOffset = -step * 56;
+        allBlocks.push(
+          [-24, zOffset, 12, 11 + (step % 5), 12],
+          [24, zOffset, 12, 10 + ((step + 2) % 6), 12],
+          [-48, zOffset - 16, 12, 14, 12],
+          [48, zOffset - 16, 12, 12, 12]
+        );
+      }
+
+      allBlocks.forEach(([bx, bz, bw, bh, bd], idx) => {
         const [wHex, winHex] = buildingPalettes[idx % buildingPalettes.length];
         const bTex = createBuildingTexture(wHex, winHex);
         const sideWalk = new THREE.Mesh(
@@ -279,13 +300,18 @@
         buildingColliders.push({ x: bx, z: bz, halfW: bw / 2 + 0.8, halfD: bd / 2 + 0.8 });
       });
 
-      // Farolas urbanas decorativas
+      // Farolas urbanas en la zona inicial y a lo largo del camino hacia adelante
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      [
+      const lampPositions = [
         [-9, -9], [9, -9], [-9, 9], [9, 9],
         [-16, 0], [16, 0], [0, -16], [0, 16]
-      ].forEach(([px, pz]) => {
+      ];
+      for (let i = 1; i <= 30; i++) {
+        lampPositions.push([-10, -i * 28], [10, -i * 28]);
+      }
+
+      lampPositions.forEach(([px, pz]) => {
         const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.6, 8), poleMat);
         pole.position.set(px, 1.8, pz);
         pole.castShadow = true;
@@ -298,7 +324,7 @@
       const brownBearSnoutTex = createFurTexture('#9c663e', '#5c381e', '#c48a5c', 3);
       const orangeDogFurTex = createFurTexture('#ff7b00', '#c85500', '#ffa447', 3);
 
-      // Oso café (mismo tamaño anterior ~0.88) colocado en la zona donde aparecen los jugadores
+      // Oso café (mismo tamaño ~0.88) colocado en la zona donde aparecen los jugadores
       function createBrownBearOnCart(x, z, scale = 0.88) {
         const g = new THREE.Group();
         const furMat = new THREE.MeshStandardMaterial({
@@ -462,7 +488,7 @@
         return g;
       }
 
-      // Perrito naranja en 4 patas con cara de cachorro/perro normal
+      // Perrito naranja en 4 patas (mismo tamaño)
       function createOrangePuppyQuadruped(x, z) {
         const g = new THREE.Group();
         const furMat = new THREE.MeshStandardMaterial({
@@ -549,12 +575,11 @@
         return g;
       }
 
-      // Zona de aparición: el oso café cerca del spawn y tú justo frente a él
       const brownBear = createBrownBearOnCart(-2.2, -2.0, 0.88);
       const puppyPlayer = createOrangePuppyQuadruped(2.0, 2.2);
       puppyPlayer.rotation.y = Math.PI;
 
-      // Cola de ~13 veces el largo del cuerpo, hecha de bolas de pelo de colores
+      // Cola de ~13 veces el largo del cuerpo con bolas de pelo de colores (mismo tamaño)
       const tailColors = [
         '#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#00c7be',
         '#32ade6', '#007aff', '#5856d6', '#af52de', '#ff2d55',
@@ -657,9 +682,17 @@
       window.onkeyup = (e) => keys[e.key.toLowerCase()] = false;
 
       let lastBtn = 0;
+      let prevTime = performance.now();
+
+      // Límites: ancho/largo base x2 (~206 unidades -> ~13s de cruce a ~15.8 u/s) y largo hacia adelante x33 (-Z)
+      const minX = -103;
+      const maxX = 103;
+      const maxZ = 103;
+      const minZForward = -(baseCitySize / 2 + forwardLength - 6);
+      const moveSpeedPerSec = 15.8; // ~13 segundos para cruzar el ancho/largo x2 (~206 unidades)
 
       function canMoveTo(nx, nz) {
-        if (Math.abs(nx) > 49 || Math.abs(nz) > 49) return false;
+        if (nx < minX || nx > maxX || nz < minZForward || nz > maxZ) return false;
         if (Math.hypot(nx - brownBear.position.x, nz - brownBear.position.z) < 1.35) return false;
         for (const b of buildingColliders) {
           if (Math.abs(nx - b.x) < b.halfW && Math.abs(nz - b.z) < b.halfD) {
@@ -671,7 +704,10 @@
 
       function loop(now) {
         requestAnimationFrame(loop);
-        const t = (now || 0) * 0.001;
+        const currentTime = now || performance.now();
+        const dt = Math.min((currentTime - prevTime) * 0.001, 0.05);
+        prevTime = currentTime;
+        const t = currentTime * 0.001;
 
         let vx = joyX, vz = joyZ;
         if (keys['w'] || keys['arrowup']) vz = -1;
@@ -689,15 +725,19 @@
           }
         }
 
-        const isMoving = Math.hypot(vx, vz) > 0.08;
-        const nx = puppyPlayer.position.x + vx * 0.16;
-        const nz = puppyPlayer.position.z + vz * 0.16;
+        const mag = Math.hypot(vx, vz);
+        const isMoving = mag > 0.08;
+        const normX = isMoving ? vx / Math.max(1, mag) : 0;
+        const normZ = isMoving ? vz / Math.max(1, mag) : 0;
+
+        const nx = puppyPlayer.position.x + normX * moveSpeedPerSec * dt;
+        const nz = puppyPlayer.position.z + normZ * moveSpeedPerSec * dt;
 
         if (canMoveTo(nx, puppyPlayer.position.z)) puppyPlayer.position.x = nx;
         if (canMoveTo(puppyPlayer.position.x, nz)) puppyPlayer.position.z = nz;
 
         if (isMoving) {
-          puppyPlayer.rotation.y = Math.atan2(vx, vz);
+          puppyPlayer.rotation.y = Math.atan2(normX, normZ);
         }
 
         const legSwing = isMoving ? Math.sin(t * 13) * 0.55 : 0;
@@ -707,7 +747,7 @@
         puppyPlayer.userData.backL.rotation.x = -legSwing;
         puppyPlayer.position.y = isMoving ? Math.abs(Math.sin(t * 13)) * 0.045 : 0;
 
-        // Cola larga siguiéndote por toda la ciudad
+        // Cola larga siguiéndote
         const baseBackX = puppyPlayer.position.x - Math.sin(puppyPlayer.rotation.y) * 0.45;
         const baseBackZ = puppyPlayer.position.z - Math.cos(puppyPlayer.rotation.y) * 0.45;
 
@@ -723,8 +763,8 @@
 
           if (dist > segmentSpacing * 0.85) {
             const pull = (dist - segmentSpacing * 0.85) / dist;
-            item.mesh.position.x += dx * pull * (isMoving ? 0.56 : 0.24);
-            item.mesh.position.z += dz * pull * (isMoving ? 0.56 : 0.24);
+            item.mesh.position.x += dx * pull * (isMoving ? 0.62 : 0.25);
+            item.mesh.position.z += dz * pull * (isMoving ? 0.62 : 0.25);
           }
 
           const wave = Math.sin(t * 7 - i * 0.45) * 0.035;
@@ -738,7 +778,7 @@
 
         brownBear.rotation.y = Math.sin(t * 0.5) * 0.18;
 
-        // Cámara siguiendo al perrito por la ciudad
+        // Cámara siguiendo al perrito manteniendo la misma escala
         perspCam.position.x += (puppyPlayer.position.x - perspCam.position.x) * 0.08;
         perspCam.position.z += (puppyPlayer.position.z + 15 - perspCam.position.z) * 0.08;
         perspCam.lookAt(puppyPlayer.position.x, 0.8, puppyPlayer.position.z - 1.5);
