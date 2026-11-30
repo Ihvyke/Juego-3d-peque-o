@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Campo Abierto 3D - Hacha Rojo y Morado</title>
+  <title>Campo Abierto 3D - Piedras y Cola Cuadrada</title>
   <style>
     * {
       box-sizing: border-box;
@@ -77,6 +77,27 @@
       box-shadow: 0 3px 10px rgba(0,0,0,0.65);
       pointer-events: none;
     }
+    #signs-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+    .stone-sign {
+      position: fixed;
+      background: rgba(15, 23, 42, 0.9);
+      color: #f8fafc;
+      border: 1.5px solid #a855f7;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+      transform: translate(-50%, -100%);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    }
   </style>
 </head>
 <body>
@@ -85,6 +106,8 @@
     <div class="panel" id="status">Cargando campo...</div>
     <button id="cam-btn">Vista: 3D</button>
   </div>
+
+  <div id="signs-layer"></div>
 
   <div id="joy-zone">
     <div id="joy-stick"></div>
@@ -99,7 +122,7 @@
         statusEl.innerText = 'Error cargando 3D';
         return;
       }
-      statusEl.innerText = 'Campo Abierto - Monstruo Hacha (Rojo y Morado)';
+      statusEl.innerText = '5 Piedras + Cola Cuadrada (Morado y Rojo)';
 
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x1b2422);
@@ -161,6 +184,30 @@
         return tex;
       }
 
+      function createSplitPurpleRedTexture(flip = false) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+
+        // Mitad morado y mitad rojo
+        ctx.fillStyle = flip ? '#dc2626' : '#7e22ce';
+        ctx.fillRect(0, 0, 128, 64);
+        ctx.fillStyle = flip ? '#7e22ce' : '#dc2626';
+        ctx.fillRect(0, 64, 128, 64);
+
+        // Detalle de textura y grano sutil
+        for (let i = 0; i < 700; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.14)';
+          ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        return tex;
+      }
+
       const mapSize = 220;
       const ground = new THREE.Mesh(
         new THREE.BoxGeometry(mapSize, 0.8, mapSize),
@@ -207,6 +254,58 @@
         }
       });
 
+      // 5 piedras con letrero dinámico que cambia de mensaje
+      const signsLayer = document.getElementById('signs-layer');
+      const stoneMessages = [
+        'Este juego es nuevo',
+        'Diviértete',
+        'Camina un poco',
+        'Toma algunas',
+        'Explora el campo'
+      ];
+
+      const signStoneCoords = [
+        [-6, -3],
+        [7, -4],
+        [-8, 6],
+        [9, 7],
+        [0, -14]
+      ];
+
+      const signStones = signStoneCoords.map(([sx, sz], idx) => {
+        const stoneGroup = new THREE.Group();
+        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85, metalness: 0.1 });
+        const stoneMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(1.25, 0), stoneMat);
+        stoneMesh.scale.set(1.15, 0.95, 1.0);
+        stoneMesh.position.y = 0.85;
+        stoneMesh.castShadow = true;
+        stoneMesh.receiveShadow = true;
+
+        // Postecillo de letrero sobre la piedra
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.06, 0.07, 0.9, 8),
+          new THREE.MeshStandardMaterial({ color: 0x7e22ce, roughness: 0.5, metalness: 0.4 })
+        );
+        post.position.y = 1.85;
+        post.castShadow = true;
+
+        stoneGroup.add(stoneMesh, post);
+        stoneGroup.position.set(sx, 0, sz);
+        scene.add(stoneGroup);
+        colliders.push({ x: sx, z: sz, radius: 1.35 });
+
+        const labelEl = document.createElement('div');
+        labelEl.className = 'stone-sign';
+        labelEl.innerText = stoneMessages[idx % stoneMessages.length];
+        signsLayer.appendChild(labelEl);
+
+        return {
+          mesh: stoneGroup,
+          label: labelEl,
+          msgOffset: idx
+        };
+      });
+
       // Personaje estilo monstruo/jefe con hacha en rojo y morado, con varias espaldas pegadas al lomo
       function createAxeMonsterRunner() {
         const g = new THREE.Group();
@@ -232,13 +331,12 @@
           metalness: 0.65
         });
 
-        // Torso pesado de monstruo
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.54, 1.05), crimsonArmorMat);
         torso.position.set(0, 0.54, 0);
         torso.castShadow = true;
         g.add(torso);
 
-        // Varias espaldas / placas dorsales pegadas directamente al lomo
+        // Varias espaldas / placas dorsales pegadas al lomo
         const backPlate1 = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.22, 0.85), deepPurpleMat);
         backPlate1.position.set(0, 0.84, 0.02);
         backPlate1.castShadow = true;
@@ -254,7 +352,6 @@
         backPlate3.castShadow = true;
         g.add(backPlate3);
 
-        // Hombreras / placas laterales de jefe
         const pauldronL = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.45, 5), brightPurpleMat);
         pauldronL.position.set(-0.44, 0.72, 0.18);
         pauldronL.rotation.z = 0.55;
@@ -266,7 +363,6 @@
         pauldronR.castShadow = true;
         g.add(pauldronL, pauldronR);
 
-        // Cabeza de monstruo con cuernos en rojo y morado
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.4, 0.52), deepPurpleMat);
         head.position.set(0, 0.82, 0.56);
         head.castShadow = true;
@@ -283,7 +379,7 @@
         hornR.castShadow = true;
         g.add(hornL, hornR);
 
-        // Gran hacha acoplada en la espalda/lomo
+        // Hacha / espada acoplada en la espalda/lomo
         const axePivot = new THREE.Group();
         const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.25, 8), deepPurpleMat);
         shaft.position.set(0, 0.35, 0);
@@ -304,7 +400,6 @@
         axePivot.position.set(0.18, 0.86, -0.24);
         g.add(axePivot);
 
-        // 4 patas pesadas de carrera
         function makeHeavyLeg(lx, lz) {
           const pivot = new THREE.Group();
           const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.18), deepPurpleMat);
@@ -343,6 +438,39 @@
       const player = createAxeMonsterRunner();
       player.position.set(0, 0, 2);
       player.rotation.y = Math.PI;
+
+      // Cola de ~13 veces el tamaño del cuerpo (13.6 unidades) hecha de cuadrados mitad morado y mitad rojo
+      const tailSquares = [];
+      const totalTailLength = 13.6;
+      const squareCount = 26;
+      const texNormal = createSplitPurpleRedTexture(false);
+      const texFlipped = createSplitPurpleRedTexture(true);
+
+      for (let i = 0; i < squareCount; i++) {
+        const tRatio = i / (squareCount - 1);
+        const size = 0.27 * (1 - tRatio * 0.28);
+        const chosenTex = i % 2 === 0 ? texNormal : texFlipped;
+
+        const sqMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(size, size, size),
+          new THREE.MeshStandardMaterial({
+            map: chosenTex,
+            bumpMap: chosenTex,
+            bumpScale: 0.02,
+            roughness: 0.5,
+            metalness: 0.35
+          })
+        );
+        sqMesh.castShadow = true;
+        sqMesh.receiveShadow = true;
+
+        const distBack = 0.65 + tRatio * totalTailLength;
+        const startX = player.position.x - Math.sin(player.rotation.y) * distBack;
+        const startZ = player.position.z - Math.cos(player.rotation.y) * distBack;
+        sqMesh.position.set(startX, size / 2 + 0.05, startZ);
+        scene.add(sqMesh);
+        tailSquares.push({ mesh: sqMesh, size });
+      }
 
       // Cámara
       const camBtn = document.getElementById('cam-btn');
@@ -402,6 +530,8 @@
 
       let lastBtn = 0;
       let prevTime = performance.now();
+      let lastSignSwap = 0;
+      let globalMsgStep = 0;
       const moveSpeedPerSec = 14.5;
       const fieldLimit = mapSize / 2 - 4;
 
@@ -419,6 +549,16 @@
         const dt = Math.min((currentTime - prevTime) * 0.001, 0.05);
         prevTime = currentTime;
         const t = currentTime * 0.001;
+
+        // Cambiar los textos de los 5 letreros cada 3.2 segundos
+        if (currentTime - lastSignSwap > 3200) {
+          lastSignSwap = currentTime;
+          globalMsgStep++;
+          signStones.forEach((st) => {
+            const msgIdx = (st.msgOffset + globalMsgStep) % stoneMessages.length;
+            st.label.innerText = stoneMessages[msgIdx];
+          });
+        }
 
         let vx = joyX, vz = joyZ;
         if (keys['w'] || keys['arrowup']) vz = -1;
@@ -458,12 +598,53 @@
         player.userData.backL.rotation.x = -swing;
         player.position.y = isMoving ? Math.abs(Math.sin(t * 14)) * 0.065 : 0;
 
-        // Pulso sutil de las espaldas pegadas y balanceo del hacha
         const pulse = isMoving ? Math.sin(t * 14) * 0.025 : Math.sin(t * 3) * 0.01;
         player.userData.backPlate1.position.y = 0.84 + pulse;
         player.userData.backPlate2.position.y = 0.99 + pulse * 1.4;
         player.userData.backPlate3.position.y = 1.12 + pulse * 1.8;
         player.userData.axePivot.rotation.z = isMoving ? Math.sin(t * 14) * 0.18 : 0;
+
+        // Cola larga (~13 veces el cuerpo) con cuadrados mitad morado y mitad rojo siguiéndote
+        const baseBackX = player.position.x - Math.sin(player.rotation.y) * 0.55;
+        const baseBackZ = player.position.z - Math.cos(player.rotation.y) * 0.55;
+
+        let leaderX = baseBackX;
+        let leaderZ = baseBackZ;
+        const segmentSpacing = totalTailLength / squareCount;
+
+        for (let i = 0; i < tailSquares.length; i++) {
+          const item = tailSquares[i];
+          const dx = leaderX - item.mesh.position.x;
+          const dz = leaderZ - item.mesh.position.z;
+          const dist = Math.hypot(dx, dz) || 0.0001;
+
+          if (dist > segmentSpacing * 0.85) {
+            const pull = (dist - segmentSpacing * 0.85) / dist;
+            item.mesh.position.x += dx * pull * (isMoving ? 0.62 : 0.25);
+            item.mesh.position.z += dz * pull * (isMoving ? 0.62 : 0.25);
+          }
+
+          const wave = Math.sin(t * 7 - i * 0.45) * 0.035;
+          item.mesh.position.y = item.size / 2 + 0.05 + Math.max(0, wave);
+          item.mesh.rotation.y = Math.atan2(dx, dz);
+          item.mesh.rotation.x += isMoving ? 0.12 : 0.02;
+
+          leaderX = item.mesh.position.x;
+          leaderZ = item.mesh.position.z;
+        }
+
+        // Proyectar letreros de las 5 piedras en pantalla
+        signStones.forEach((st) => {
+          const p = st.mesh.position.clone();
+          p.y += 2.45;
+          p.project(activeCam);
+          const visible = p.z < 1;
+          st.label.style.display = visible ? 'block' : 'none';
+          if (visible) {
+            st.label.style.left = ((p.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+            st.label.style.top = ((-(p.y * 0.5) + 0.5) * window.innerHeight) + 'px';
+          }
+        });
 
         perspCam.position.x += (player.position.x - perspCam.position.x) * 0.08;
         perspCam.position.z += (player.position.z + 15 - perspCam.position.z) * 0.08;
