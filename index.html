@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Juego 3D con Ropa</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1a2e;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #ui {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 20;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    #status {
+      background: rgba(0, 0, 0, 0.78);
+      color: #4ade80;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    #cam-btn, #send-btn {
+      background: #ff7b00;
+      color: #fff;
+      border: none;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #joy-zone {
+      position: fixed;
+      bottom: 75px;
+      left: 20px;
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.18);
+      border: 2px solid rgba(255, 255, 255, 0.45);
+      z-index: 20;
+      touch-action: none;
+    }
+    #joy-stick {
+      position: relative;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #ff7b00;
+      top: 30px;
+      left: 30px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+      pointer-events: none;
+    }
+    #chat-box {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 6px;
+      background: rgba(0, 0, 0, 0.82);
+      padding: 6px;
+      border-radius: 8px;
+      width: 92%;
+      max-width: 380px;
+    }
+    #chat-input {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      border-radius: 4px;
+      outline: none;
+      font-size: 14px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .bubble {
+      position: fixed;
+      background: #fff;
+      color: #111;
+      padding: 5px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 10;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="ui">
+    <div id="status">Cargando mundo 3D...</div>
+    <button id="cam-btn">Vista: 3D</button>
+  </div>
+
+  <div id="bubbles-layer"></div>
+
+  <div id="joy-zone">
+    <div id="joy-stick"></div>
+  </div>
+
+  <div id="chat-box">
+    <input type="text" id="chat-input" placeholder="Escribe un mensaje..." maxlength="35" />
+    <button id="send-btn">Enviar</button>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script>
+    window.addEventListener('load', () => {
+      const statusEl = document.getElementById('status');
+      if (typeof THREE === 'undefined') {
+        statusEl.style.color = '#f87171';
+        statusEl.innerText = 'Sin conexión a internet para bajar 3D';
+        return;
+      }
+      statusEl.innerText = 'Juego 3D Activo';
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x1a1a2e);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      document.body.appendChild(renderer.domElement);
+
+      const aspect = window.innerWidth / window.innerHeight;
+      const perspCam = new THREE.PerspectiveCamera(55, aspect, 0.1, 100);
+      perspCam.position.set(0, 10, 14);
+      perspCam.lookAt(0, 0, 0);
+
+      const frustum = 10;
+      const orthoCam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 100);
+      orthoCam.position.set(0, 15, 6);
+      orthoCam.lookAt(0, 0, 0);
+
+      let is3D = true;
+      let activeCam = perspCam;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.78));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+      dirLight.position.set(5, 12, 8);
+      scene.add(dirLight);
+
+      // 2 Cuartos
+      function createRoom(x, color) {
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.4, 10), new THREE.MeshLambertMaterial({ color }));
+        floor.position.set(x, -0.2, 0);
+        scene.add(floor);
+      }
+      createRoom(-5, 0x3a506b); // Cuarto azul
+      createRoom(5, 0x386641);  // Cuarto verde
+
+      // Paredes con puerta central
+      const wallMat = new THREE.MeshLambertMaterial({ color: 0xadb5bd });
+      [
+        { x: 0, z: -5, w: 20, d: 0.4 }, { x: 0, z: 5, w: 20, d: 0.4 },
+        { x: -10, z: 0, w: 0.4, d: 10 }, { x: 10, z: 0, w: 0.4, d: 10 },
+        { x: 0, z: -3.2, w: 0.4, d: 3.6 }, { x: 0, z: 3.2, w: 0.4, d: 3.6 }
+      ].forEach(w => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w.w, 1.8, w.d), wallMat);
+        mesh.position.set(w.x, 0.9, w.z);
+        scene.add(mesh);
+      });
+
+      // Muñecos 3D con ropa (cabeza, playera, pantalón y brazos)
+      function createCharacterWithClothes(skinColor, shirtColor, pantsColor, x, z) {
+        const g = new THREE.Group();
+
+        // Pantalón / Piernas
+        const pants = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.34, 0.45, 12),
+          new THREE.MeshLambertMaterial({ color: pantsColor })
+        );
+        pants.position.y = 0.225;
+
+        // Playera / Torso
+        const shirt = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.34, 0.33, 0.55, 12),
+          new THREE.MeshLambertMaterial({ color: shirtColor })
+        );
+        shirt.position.y = 0.725;
+
+        // Brazos (mangas del color de la playera)
+        const leftArm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.45, 0.16),
+          new THREE.MeshLambertMaterial({ color: shirtColor })
+        );
+        leftArm.position.set(-0.42, 0.72, 0);
+
+        const rightArm = new THREE.Mesh(
+          new THREE.BoxGeometry(0.16, 0.45, 0.16),
+          new THREE.MeshLambertMaterial({ color: shirtColor })
+        );
+        rightArm.position.set(0.42, 0.72, 0);
+
+        // Cabeza
+        const head = new THREE.Mesh(
+          new THREE.SphereGeometry(0.31, 14, 14),
+          new THREE.MeshLambertMaterial({ color: skinColor })
+        );
+        head.position.y = 1.28;
+
+        // Ojos simples para ver hacia dónde mira
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111111 });
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+        eyeL.position.set(-0.1, 1.32, 0.28);
+        const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), eyeMat);
+        eyeR.position.set(0.1, 1.32, 0.28);
+
+        g.add(pants, shirt, leftArm, rightArm, head, eyeL, eyeR);
+        g.position.set(x, 0, z);
+        scene.add(g);
+        return g;
+      }
+
+      // Personaje Naranja (piel naranja, playera blanca, pantalón azul oscuro)
+      const playerOrange = createCharacterWithClothes(0xff7b00, 0xffffff, 0x1d3557, -5, 0);
+      // Personaje Amarillo (piel amarilla, playera roja, pantalón negro)
+      const npcYellow = createCharacterWithClothes(0xffd60a, 0xe63946, 0x222222, 5, 0);
+
+      // Chat
+      const bubblesLayer = document.getElementById('bubbles-layer');
+      function makeBubble(txt) {
+        const d = document.createElement('div');
+        d.className = 'bubble';
+        d.innerText = txt;
+        bubblesLayer.appendChild(d);
+        return d;
+      }
+      const bOrange = makeBubble('¡Ya tengo ropa 3D!');
+      const bYellow = makeBubble('¡Hola desde el cuarto verde!');
+
+      const chatInput = document.getElementById('chat-input');
+      function send() {
+        if (!chatInput.value.trim()) return;
+        bOrange.innerText = chatInput.value;
+        chatInput.value = '';
+        setTimeout(() => {
+          const r = ['¡Qué buena playera!', '¡Te ves genial!', '¡Ven al cuarto verde!', '¡Hola amigo!'];
+          bYellow.innerText = r[Math.floor(Math.random() * r.length)];
+        }, 800);
+      }
+      document.getElementById('send-btn').onclick = send;
+      chatInput.onkeydown = (e) => { if (e.key === 'Enter') send(); e.stopPropagation(); };
+
+      // Cámara
+      const camBtn = document.getElementById('cam-btn');
+      function toggleCam() {
+        is3D = !is3D;
+        activeCam = is3D ? perspCam : orthoCam;
+        camBtn.innerText = is3D ? 'Vista: 3D' : 'Vista: Casi 2D';
+      }
+      camBtn.onclick = toggleCam;
+
+      // Joystick táctil
+      const joyZone = document.getElementById('joy-zone');
+      const joyStick = document.getElementById('joy-stick');
+      let joyActive = false, joyX = 0, joyZ = 0;
+      const maxRadius = 32;
+
+      function updateJoystick(clientX, clientY) {
+        const rect = joyZone.getBoundingClientRect();
+        let dx = clientX - (rect.left + rect.width / 2);
+        let dy = clientY - (rect.top + rect.height / 2);
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxRadius) {
+          dx = (dx / dist) * maxRadius;
+          dy = (dy / dist) * maxRadius;
+        }
+        joyStick.style.left = `${rect.width / 2 - 23 + dx}px`;
+        joyStick.style.top = `${rect.height / 2 - 23 + dy}px`;
+        joyX = dx / maxRadius;
+        joyZ = dy / maxRadius;
+      }
+
+      function resetJoystick() {
+        joyActive = false; joyX = 0; joyZ = 0;
+        joyStick.style.left = '30px'; joyStick.style.top = '30px';
+      }
+
+      joyZone.addEventListener('touchstart', (e) => {
+        e.preventDefault(); joyActive = true;
+        updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+
+      joyZone.addEventListener('touchmove', (e) => {
+        e.preventDefault(); if (!joyActive) return;
+        updateJoystick(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: false });
+
+      joyZone.addEventListener('touchend', resetJoystick);
+      joyZone.addEventListener('touchcancel', resetJoystick);
+
+      // Teclado + Mando PS4
+      const keys = {};
+      window.onkeydown = (e) => {
+        if (document.activeElement === chatInput) return;
+        keys[e.key.toLowerCase()] = true;
+        if (e.key.toLowerCase() === 'c') toggleCam();
+      };
+      window.onkeyup = (e) => keys[e.key.toLowerCase()] = false;
+
+      let lastBtn = 0;
+      function loop() {
+        requestAnimationFrame(loop);
+        let vx = joyX, vz = joyZ;
+        if (keys['w'] || keys['arrowup']) vz = -1;
+        if (keys['s'] || keys['arrowdown']) vz = 1;
+        if (keys['a'] || keys['arrowleft']) vx = -1;
+        if (keys['d'] || keys['arrowright']) vx = 1;
+
+        const gp = navigator.getGamepads ? navigator.getGamepads()[0] : null;
+        if (gp) {
+          if (Math.abs(gp.axes[0]) > 0.15) vx = gp.axes[0];
+          if (Math.abs(gp.axes[1]) > 0.15) vz = gp.axes[1];
+          if (gp.buttons[3]?.pressed && Date.now() - lastBtn > 500) {
+            toggleCam();
+            lastBtn = Date.now();
+          }
+        }
+
+        const nx = playerOrange.position.x + vx * 0.11;
+        const nz = playerOrange.position.z + vz * 0.11;
+        if (nx > -9.2 && nx < 9.2 && !(Math.abs(nx) < 0.6 && Math.abs(playerOrange.position.z) > 1.3)) {
+          playerOrange.position.x = nx;
+        }
+        if (nz > -4.2 && nz < 4.2) playerOrange.position.z = nz;
+
+        // Girar el muñeco hacia donde camina
+        if (Math.abs(vx) > 0.05 || Math.abs(vz) > 0.05) {
+          playerOrange.rotation.y = Math.atan2(vx, vz);
+        }
+
+        perspCam.position.x += (playerOrange.position.x - perspCam.position.x) * 0.08;
+        perspCam.lookAt(playerOrange.position.x, 0.5, playerOrange.position.z);
+        orthoCam.position.x += (playerOrange.position.x - orthoCam.position.x) * 0.08;
+        orthoCam.lookAt(playerOrange.position.x, 0, playerOrange.position.z);
+
+        [ [playerOrange, bOrange], [npcYellow, bYellow] ].forEach(([c, b]) => {
+          const p = c.position.clone();
+          p.y += 1.85;
+          p.project(activeCam);
+          b.style.left = ((p.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+          b.style.top = ((-(p.y * 0.5) + 0.5) * window.innerHeight) + 'px';
+        });
+
+        renderer.render(scene, activeCam);
+      }
+      loop();
+
+      window.addEventListener('resize', () => {
+        const newAspect = window.innerWidth / window.innerHeight;
+        perspCam.aspect = newAspect;
+        perspCam.updateProjectionMatrix();
+        orthoCam.left = -frustum * newAspect;
+        orthoCam.right = frustum * newAspect;
+        orthoCam.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    });
+  </script>
+</body>
+</html>
